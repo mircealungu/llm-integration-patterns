@@ -15,6 +15,7 @@ permalink: /candidate/
 - [Check What Should Exist](../check-what-should-exist/)
 - [Task Fusion](../task-fusion/)
 - [Regression Set per LLM Task](../regression-set-per-llm-task/)
+- [Judgment in the Model, Structure in Code](../judgment-in-the-model-structure-in-code/)
 
 
 
