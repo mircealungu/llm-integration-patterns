@@ -18,7 +18,7 @@ A living catalog of the recurring patterns that come up when integrating LLMs in
 
 ### The Idea
 
-While there is growing literature on building products whose central function *is* the model — chatbots, agents, and retrieval-augmented generation (RAG) pipelines, which practitioners often call *LLM-native* — and on using LLMs for code generation, there is surprisingly little guidance on the **software engineering challenges of integrating LLMs as components into existing interactive applications** where real users expect fast, reliable, and trustworthy responses.
+While there is growing literature on building products whose central function *is* the model — chatbots, agents, and retrieval-augmented generation (RAG) pipelines, which practitioners often call *LLM-native* — and on using LLMs for code generation, there is surprisingly little guidance on the **software engineering challenges of integrating LLMs as components into existing interactive applications**, where users already have expectations of speed, consistency and reliability.
 
 We expect this integration to become the common case: over time, more and more existing user-facing applications will adopt LLMs not as standalone chatbots but as components working behind the scenes to improve existing features and to make new ones possible. This is why we present a set of patterns that highlight the challenges and opportunities such integrations raise.
 
@@ -31,7 +31,7 @@ Indeed, LLMs have a unique combination of properties:
 - **imprecise**: they make mistakes, from a malformed response to a confident but wrong answer; and   
 - **general-purpose**: they can attempt almost any task expressed in text. 
 
-Each of these properties clashes with what a live, user-facing system expects: users and the surrounding code need answers that are fast, affordable and well-formed. Competing pressures of this kind are what the pattern literature calls **forces**, and every pattern in this paper is an account of which forces it resolves and at what cost.
+Most of these properties clash with what a live, user-facing system expects: users need answers that are fast and trustworthy, at a cost the application can carry, in a form the surrounding code can use. Competing pressures of this kind are what the pattern literature calls **forces**, and every pattern in this paper is an account of which forces it resolves and at what cost.
 
 Over the past year, we have been integrating LLMs into [Zeeguu](https://zeeguu.org), an open-source platform for personalized language learning that helps users learn foreign languages by enabling them to read authentic online content (real articles, not textbook exercises). Through this work, we have identified a set of architectural patterns for LLM integration, several of them corroborated by documented use in other systems. Because these pressures come from the LLM itself and from the ordinary demands of a live application, not from anything specific to language learning, we expect them, and the patterns that resolve them, to recur wherever LLMs are integrated into user-facing systems.
 
