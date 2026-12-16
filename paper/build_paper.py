@@ -301,6 +301,8 @@ def assemble():
             t = process_file(full)
             t = re.sub(r"^#\s+.*$", "", t, count=1, flags=re.M)   # drop H1 title
             t = t.replace("### The Idea", "# Introduction")
+            # The intro's other H3s are its subsections (1.1, ...), not 1.0.1.
+            t = re.sub(r"^###\s", "## ", t, flags=re.M)
             parts.append(t.strip())
         elif kind == "prose":
             parts.append(process_file(full))
