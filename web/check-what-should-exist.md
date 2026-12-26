@@ -40,7 +40,7 @@ Keep the call-level monitoring as well. The two answer different questions: the 
 
 ## Solution in Zeeguu
 
-The fix for the cause was provider failover ([Model-Bound Prompt](../model-bound-prompt/)), with an email the first time a run fails over. The fix for the symptom was a separate check that ignores the LLM calls entirely and asks the database what the crawler should have produced: of the original articles crawled in the last 24 hours, how many have a level? It runs from cron, outside the crawler, every six hours, and alarms below 80%, overall and per language, with a minimum volume so a quiet language on a quiet day does not trip it ([`feed_delivery_health_check.py`](https://github.com/zeeguu/api/pull/887)). Replayed over August, it would have fired on the first day.
+The fix for the cause was provider failover ([Build on Generators, Not Models](../build-on-generators-not-models/)), with an email the first time a run fails over. The fix for the symptom was a separate check that ignores the LLM calls entirely and asks the database what the crawler should have produced: of the original articles crawled in the last 24 hours, how many have a level? It runs from cron, outside the crawler, every six hours, and alarms below 80%, overall and per language, with a minimum volume so a quiet language on a quiet day does not trip it ([`feed_delivery_health_check.py`](https://github.com/zeeguu/api/pull/887)). Replayed over August, it would have fired on the first day.
 
 Zeeguu had already learned the same lesson once. On 18 August 2026 the check that verifies a summary is written in the article's language was passing on every call, while the prompt asked for the wrong language on every first attempt; 55 English summaries reached storage before anyone looked. A nightly audit now reads stored summaries back and checks their language, independently of generation. Its crontab entry states the reason: *a check that runs inside the thing it is checking cannot catch the case where that thing was never called.*
 
@@ -49,7 +49,7 @@ Zeeguu had already learned the same lesson once. On 18 August 2026 the check tha
 - **It catches causes nobody has thought of yet.** The check fires on a spend cap, a broken deploy, a skipped code path or a prompt regression alike, because it does not model any of them.
 - **It is slow and coarse by design.** A 24-hour window run every six hours finds an outage hours after it starts, and says only that output is missing. Diagnosis still needs the call-level view.
 - **It encodes a domain fact that has to be maintained.** When the domain changes (Zeeguu dropped its 100-word minimum for assessment), the expectation changes with it, and a stale expectation fires falsely or not at all.
-- **It does not see wrong output that looks right.** A ratio of rows with a level says nothing about whether the levels are right. A model that rejects too many articles as paywalled removes them from the denominator and leaves the ratio healthy; that divergence is caught by evaluating the prompt on each model ([Model-Bound Prompt](../model-bound-prompt/)), or by a check on the rejection rate.
+- **It does not see wrong output that looks right.** A ratio of rows with a level says nothing about whether the levels are right. A model that rejects too many articles as paywalled removes them from the denominator and leaves the ratio healthy; that divergence is caught by evaluating the prompt on each model ([Build on Generators, Not Models](../build-on-generators-not-models/)), or by a check on the rejection rate.
 - **It adds a job to run and to keep quiet.** Each outcome check is one more alarm, and alarms that fire on noise get ignored; the calibration step is what keeps it worth reading.
 
 ## Known Uses
@@ -67,6 +67,6 @@ We have not found a documented LLM system that monitors the domain output of its
 
 
 ---
-<div class="pattern-footer-nav"><a class="nav-prev" href="../model-bound-prompt/">← Model-Bound Prompt</a><a class="nav-next" href="../task-fusion/">Task Fusion →</a></div>
+<div class="pattern-footer-nav"><a class="nav-prev" href="../soft-invalidation-of-llm-artifacts/">← Soft Invalidation of LLM Artifacts</a><a class="nav-next" href="../task-fusion/">Task Fusion →</a></div>
 
 [💬 Open an issue about this pattern](https://github.com/mircealungu/llm-integration-patterns/issues/new?title=%5BCheck+What+Should+Exist%5D+&labels=feedback%2Ccandidate&body=%2A%2ARe%3A%2A%2A+Check+What+Should+Exist%0A%2A%2ASection%3A%2A%2A+Candidate+Patterns%0A%2A%2APage%3A%2A%2A+https%3A%2F%2Fllm-patterns.mircealungu.com%2Fcheck-what-should-exist%2F%0A%0A%3C%21--+Your+feedback%2C+example%2C+or+counter-example+goes+here.+--%3E)

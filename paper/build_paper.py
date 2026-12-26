@@ -444,6 +444,7 @@ def main_tex():
 % past the following subsections.
 \usepackage{{float}}
 \makeatletter\def\fps@figure{{H}}\makeatother
+\usepackage{{needspace}}
 \setcopyright{{none}}
 % Code blocks at caption size (\small), so code adds no third text size. Not
 % indented: a block that should sit in from the margin carries its own spaces.
@@ -528,7 +529,19 @@ def main():
         sys.exit("pandoc failed")
     body_tex = os.path.join(OUT, "body.tex")
     tex = open(body_tex, encoding="utf-8").read()
-    open(body_tex, "w", encoding="utf-8").write(link_figures(tex))
+    tex = link_figures(tex)
+    # Keep pattern subsection headings (e.g. Consequences.) with what follows,
+    # without redefining \subsubsection (which acmart forbids).
+    tex = re.sub(r"(?m)^(?=\\subsubsection\{)", r"\\Needspace{5\\baselineskip}\n", tex)
+    # Break to the next line after every \subsubsection heading when prose
+    # follows directly (lists and \paragraph already start on a new line), so
+    # Context/Problem/Solution/War Story match Forces/Consequences/Known Uses.
+    tex = re.sub(
+        r"(?m)^(\\subsubsection\{[^}]*\}(?:\\label\{[^}]*\})?)\s*\n+(?!\\begin\{|\\paragraph\{|\\Needspace\{)",
+        r"\1\n\n\\mbox{}\\\\*[2pt]\n\\noindent ",
+        tex,
+    )
+    open(body_tex, "w", encoding="utf-8").write(tex)
 
     open(os.path.join(OUT, "main.tex"), "w", encoding="utf-8").write(main_tex())
     if os.path.exists(BIB):

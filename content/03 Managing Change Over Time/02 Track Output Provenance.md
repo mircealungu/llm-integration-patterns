@@ -21,7 +21,7 @@ The prompt, version `v3`, told the model to use the word exactly in that form, e
 - **Regenerating everything is wasteful.** Most stored outputs would not change under the new prompt, and every regeneration costs a call. Some outputs have also been seen by users already, and would change under them. *(pushes toward regenerating only part of the store)*
 - **The timestamp seems enough.** Every row records when it was created, and the code history says which prompt was deployed when. Recording more for every output costs schema changes and care on every write. *(pushes toward recording nothing more)*
 - **The request logs exist already.** An LLM gateway or the provider's dashboard records every call with its prompt and model. Storing the same facts again next to every output looks like duplication. *(pushes toward relying on the logs)*
-- **The deployed configuration is not always what ran.** A fallback (a backup model, called when the main one fails) can answer from another provider, and two prompts can be live at once during an experiment. *(pushes toward distrusting what the deployment history says)*
+- **The deployed configuration is not always what ran.** A backup generator, called when the main one fails, can answer from another provider, and two prompts can be live at once during an experiment. *(pushes toward distrusting what the deployment history says)*
 - **Prompts change by small edits.** Rewording a line in place is quick, and naming every edit as a new version feels like ceremony. *(pushes toward editing prompts in place)*
 
 ## Solution

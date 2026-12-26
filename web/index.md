@@ -43,8 +43,8 @@ The patterns are not independent. Most of them sit along the path of one LLM tas
 
 
 <figure class="img">
-  <object type="image/svg+xml" data="/images/pattern-map.svg" aria-label="How the patterns fit around one LLM task. A model and its prompt are versioned as one pair. Their output may be checked, is cleaned up, and is stored with a stamp and a validation state, which a user&#x27;s flag can lower. A monitor compares what was stored with what should exist. The cost patterns sit around this pipeline, not in it: they decide what reaches the model, in what batches, ahead of time or on demand, and what will one day replace it. Names in bold are in the PLoP paper. Dashed boxes are candidate patterns." style="aspect-ratio:1.65751"><img src="/images/pattern-map.svg" alt="How the patterns fit around one LLM task. A model and its prompt are versioned as one pair. Their output may be checked, is cleaned up, and is stored with a stamp and a validation state, which a user&#x27;s flag can lower. A monitor compares what was stored with what should exist. The cost patterns sit around this pipeline, not in it: they decide what reaches the model, in what batches, ahead of time or on demand, and what will one day replace it. Names in bold are in the PLoP paper. Dashed boxes are candidate patterns."></object>
-  <figcaption>How the patterns fit around one LLM task. A model and its prompt are versioned as one pair. Their output may be checked, is cleaned up, and is stored with a stamp and a validation state, which a user&#x27;s flag can lower. A monitor compares what was stored with what should exist. The cost patterns sit around this pipeline, not in it: they decide what reaches the model, in what batches, ahead of time or on demand, and what will one day replace it. Names in bold are in the PLoP paper. Dashed boxes are candidate patterns.</figcaption>
+  <object type="image/svg+xml" data="/images/pattern-map.svg" aria-label="How the patterns fit around one LLM task. A model and its prompt form one generator, versioned as one. Their output may be checked, is cleaned up, and is stored with a stamp and a validation state, which a user&#x27;s flag can lower. A monitor compares what was stored with what should exist. The cost patterns sit around this pipeline, not in it: they decide what reaches the model, in what batches, ahead of time or on demand, and what will one day replace it. Names in bold are in the PLoP paper. Dashed boxes are candidate patterns." style="aspect-ratio:1.72674"><img src="/images/pattern-map.svg" alt="How the patterns fit around one LLM task. A model and its prompt form one generator, versioned as one. Their output may be checked, is cleaned up, and is stored with a stamp and a validation state, which a user&#x27;s flag can lower. A monitor compares what was stored with what should exist. The cost patterns sit around this pipeline, not in it: they decide what reaches the model, in what batches, ahead of time or on demand, and what will one day replace it. Names in bold are in the PLoP paper. Dashed boxes are candidate patterns."></object>
+  <figcaption>How the patterns fit around one LLM task. A model and its prompt form one generator, versioned as one. Their output may be checked, is cleaned up, and is stored with a stamp and a validation state, which a user&#x27;s flag can lower. A monitor compares what was stored with what should exist. The cost patterns sit around this pipeline, not in it: they decide what reaches the model, in what batches, ahead of time or on demand, and what will one day replace it. Names in bold are in the PLoP paper. Dashed boxes are candidate patterns.</figcaption>
 </figure>
 
 ## Case Studies
@@ -75,6 +75,7 @@ The patterns are not independent. Most of them sit along the path of one LLM tas
 - [Reject and Reprompt](reject-and-reprompt/) <span style="color:#c8a415">★</span>
 
 ### [Managing Change Over Time](managing-change-over-time/)
+- [Build on Generators, Not Models](build-on-generators-not-models/) <span style="color:#c8a415">★</span>
 - [Track Output Provenance](track-output-provenance/) <span style="color:#c8a415">★</span>
 - [Rent, Then Build](rent-then-build/) <span style="color:#c8a415">★</span>
 - [Centralized Model Selection](centralized-model-selection/)
@@ -83,7 +84,6 @@ The patterns are not independent. Most of them sit along the path of one LLM tas
 - [Temperature as Task Selector](temperature-as-task-selector/)
 - [Prompt Injection Containment](prompt-injection-containment/)
 - [Soft Invalidation of LLM Artifacts](soft-invalidation-of-llm-artifacts/)
-- [Model-Bound Prompt](model-bound-prompt/)
 - [Check What Should Exist](check-what-should-exist/)
 - [Task Fusion](task-fusion/)
 - [Regression Set per LLM Task](regression-set-per-llm-task/)

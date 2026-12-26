@@ -64,7 +64,7 @@ When the reader is not convinced by a translation, they tap *Explain* in the tra
 ## Related Patterns
 
 - **Model cascade.** In ML serving, a model cascade has the same shape, cheap tier first and expensive tier on demand, but escalates automatically when the cheap model's own confidence is low. **[FrugalGPT](https://arxiv.org/abs/2305.05176)** (Chen, Zaharia & Zou, 2023) escalates when a scorer rejects the cheap answer, and **[RouteLLM](https://arxiv.org/abs/2406.18665)** (Ong et al., 2024) trains a router that sends only the hard queries to the strong model. The difference is who decides: a score, or the user. Where the cheap tool gives a usable score, a cascade can decide without asking, and the two can be combined.
-- ***Fail-Fast Provider Chain*** moves to another provider when a call fails. Here the cheap tool did not fail: its answer was not good enough for this reader.
+- ***Fail-Fast Provider Chain*** moves to the next generator when a call fails. Here the cheap tool did not fail: its answer was not good enough for this reader.
 - **Routing.** When the hard cases can be recognized before the cheap tool runs, send them straight to the LLM. Zeeguu does this for [multi-word expressions](../zeeguu/#multi-word-expressions) whose parts are separated in the sentence, as *call* and *back* are in *I'll call you back*: a translation API would get a fragment without its context, so the whole sentence goes to the LLM and the API is never called.[^esc-mwe]
 
 [^esc-mwe]: [`translate_separated_mwe`](https://github.com/zeeguu/api/blob/c853d767/zeeguu/core/llm_services/mwe_translation_service.py#L114) in the `zeeguu/api` repository.

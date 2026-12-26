@@ -38,9 +38,9 @@ The patterns are not independent. Most of them sit along the path of one LLM tas
 
 <!-- paper-skip -->
 ![[pattern-map.svg]]
-*How the patterns fit around one LLM task. A model and its prompt are versioned as one pair. Their output may be checked, is cleaned up, and is stored with a stamp and a validation state, which a user's flag can lower. A monitor compares what was stored with what should exist. The cost patterns sit around this pipeline, not in it: they decide what reaches the model, in what batches, ahead of time or on demand, and what will one day replace it. Names in bold are in the PLoP paper. Dashed boxes are candidate patterns.*
+*How the patterns fit around one LLM task. A model and its prompt form one generator, versioned as one. Their output may be checked, is cleaned up, and is stored with a stamp and a validation state, which a user's flag can lower. A monitor compares what was stored with what should exist. The cost patterns sit around this pipeline, not in it: they decide what reaches the model, in what batches, ahead of time or on demand, and what will one day replace it. Names in bold are in the PLoP paper. Dashed boxes are candidate patterns.*
 <!-- /paper-skip -->
 <!-- site-skip -->
 ![[pattern-map-core.svg]]
-*How the patterns fit around one LLM task. A model and its prompt are versioned as one pair. Their output may be checked, is cleaned up, and is stored with a stamp and a validation state, which a user's flag can lower. The cost patterns sit around this pipeline, not in it: they decide what reaches the model, in what batches, ahead of time or on demand, and what will one day replace it. Names in bold are patterns in this paper; names in italics are described on the companion website.*
+*How the patterns fit around one LLM task. A model and its prompt form one generator, versioned as one. Their output may be checked, is cleaned up, and is stored with a stamp and a validation state, which a user's flag can lower. The cost patterns sit around this pipeline, not in it: they decide what reaches the model, in what batches, ahead of time or on demand, and what will one day replace it. Names in bold are patterns in this paper; names in italics are described on the companion website.*
 <!-- /site-skip -->

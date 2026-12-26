@@ -14,7 +14,7 @@ Some of these patterns echo general distributed systems wisdom: batching (as in 
 * **Non-determinism**: the same input can yield a different, or malformed, output, so correctness must be enforced around the model (drives [Treat LLM Output as Untrusted Input](../treat-llm-output-as-untrusted-input/), [LLM-Checking-LLM](../llm-checking-llm/), [LLM Content Validation Tracking](../llm-content-validation-tracking/)).
 * **Asymmetry between generation and verification**: answering one narrow question about an output is easier than producing it (drives [LLM-Checking-LLM](../llm-checking-llm/)).
 * **General-purpose capability**: the same component can serve as prototype, primary, or fallback (drives [Rent, Then Build](../rent-then-build/) and [Escalate to the LLM](../escalate-to-the-llm/)).
-* **A rapidly evolving, vendor-controlled substrate**: models and prompts improve and are deprecated on the vendor's schedule, underneath long-lived data (drives [Track Output Provenance](../track-output-provenance/)).
+* **A rapidly evolving, vendor-controlled substrate**: models and prompts improve and are deprecated on the vendor's schedule, underneath long-lived data, and each model interprets the same natural-language prompt differently (drives [Build on Generators, Not Models](../build-on-generators-not-models/) and [Track Output Provenance](../track-output-provenance/)).
 * **Quality-cost-latency tradeoff space**: uniquely wide compared to traditional APIs, and what the efficiency patterns navigate.
 
 

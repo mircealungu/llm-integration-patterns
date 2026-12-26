@@ -34,6 +34,8 @@ A recent **systematic literature review on software architecture and LLMs** ([Sc
 
 LLM self-verification. For the [LLM-Checking-LLM](../llm-checking-llm/) pattern, there is relevant work on **LLM self-verification**. [Gero et al. (2023)](https://arxiv.org/abs/2306.00024) demonstrated that self-verification improves clinical information extraction accuracy, explicitly building on the asymmetry between verification and generation. However, [Stechly et al. (2024)](https://arxiv.org/abs/2402.08115) showed that self-critique fails for formal reasoning tasks, finding significant performance collapse with self-verification but gains with external verification. Our pattern differs from both in that it uses separate, differently-prompted LLM calls for generation and verification of different properties (e.g., text simplification followed by grammatical correction), rather than asking an LLM to verify its own reasoning.
 
+Prompt compilation. For [Build on Generators, Not Models](../build-on-generators-not-models/), the closest academic work is **[DSPy](https://arxiv.org/abs/2310.03714)** (Khattab et al., 2024), which treats prompts as model-specific parameters and compiles a declarative pipeline into tuned instructions and demonstrations for each target model against a metric. That approach replaces hand-written prompts with a compilation pipeline; our pattern addresses the same coupling architecturally for production applications that still author and review prompts by hand, pairing each model with its prompt and settings, sharing prompts until an evaluation shows divergence, and gating admission on recorded production inputs.
+
 
 
 ---

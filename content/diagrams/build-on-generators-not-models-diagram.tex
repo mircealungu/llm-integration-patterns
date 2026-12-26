@@ -1,0 +1,51 @@
+\documentclass[tikz,border=4pt]{standalone}
+\input{style}
+\usetikzlibrary{backgrounds}
+% Build on Generators, Not Models: a feature selects from declared generators,
+% each pairing a model with its prompt and settings as one unit. A backup shares
+% the prompt by default and forks its own when evaluation shows divergence.
+% Failover walks only the declared list and fails visibly when it runs out.
+\begin{document}
+\begin{tikzpicture}
+% Generator 1 (primary)
+\node[fixed, multi, minimum width=30mm, minimum height=11mm] (p1) at (3.6,0)
+  {prompt v1\\[-1pt]{\footnotesize + settings}};
+\node[minillm, multi, minimum width=22mm, minimum height=11mm, right=1.5mm of p1] (m1)
+  {Model A\\[-1pt]{\footnotesize\mdseries primary}};
+
+% Generator 2 (backup)
+\node[fixed, multi, minimum width=30mm, minimum height=11mm] (p2) at (3.6,-2.4)
+  {prompt v1 (or fork)\\[-1pt]{\footnotesize + settings}};
+\node[minillm, multi, minimum width=22mm, minimum height=11mm, right=1.5mm of p2] (m2)
+  {Model B\\[-1pt]{\footnotesize\mdseries backup}};
+
+\begin{scope}[on background layer]
+  \node[fill=ink!7, draw=ink!40, line width=0.5pt, rounded corners=4pt,
+        inner sep=2.2mm, fit=(p1)(m1)] (g1) {};
+  \node[fill=ink!7, draw=ink!40, line width=0.5pt, rounded corners=4pt,
+        inner sep=2.2mm, fit=(p2)(m2)] (g2) {};
+\end{scope}
+
+\node[lbl, anchor=south west, inner xsep=0pt] at ([yshift=0.7mm]g1.north west) {generator 1 (evaluated)};
+\node[lbl, anchor=south west, inner xsep=0pt] at ([yshift=0.7mm]g2.north west) {generator 2 (evaluated)};
+
+% Feature -> Generator 1
+\node[mini, minimum width=18mm] (feat) at (0,0) {feature};
+\draw[sarr] (feat) -- node[above, data] {input} (g1.west);
+
+% Success outcomes
+\node[ok, anchor=west] (ok1) at (8.7,0) {\checkmark\ answer};
+\node[ok, anchor=west] (ok2) at (8.7,-2.4) {\checkmark\ answer};
+\draw[sarr, color=okc] (g1.east) -- (ok1.west);
+\draw[sarr, color=okc] (g2.east) -- (ok2.west);
+
+% Failover chain: Generator 1 -> Generator 2 -> visible error
+\draw[sarr, color=badc] ([xshift=10mm]g1.south) --
+  node[right, badcond] {unavailable} ([xshift=10mm]g2.north);
+
+\node[bad, anchor=west, align=left] (err) at (8.7,-3.9)
+  {$\times$\ fail visibly\\[-1pt]{\footnotesize\mdseries no untested substitute}};
+\draw[sarr, color=badc] ([xshift=10mm]g2.south) |-
+  node[pos=0.75, above, badcond] {no next generator} (err.west);
+\end{tikzpicture}
+\end{document}

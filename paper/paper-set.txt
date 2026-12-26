@@ -6,7 +6,7 @@ anticipatory-precomputation
 treat-llm-output-as-untrusted-input
 llm-checking-llm
 llm-content-validation-tracking
-swap-generators-not-models
+build-on-generators-not-models
 track-output-provenance
 rent-then-build
 reject-and-reprompt

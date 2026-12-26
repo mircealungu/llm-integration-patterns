@@ -49,32 +49,35 @@
 \node[mini, minimum width=18mm] (parser) at (3.0,0) {code check};
 \draw[sarr] (prompt) -- (llm);
 \draw[sarr] (llm) -- (parser);
-\node[pat, link=treat-llm-output-as-untrusted-input, anchor=east, align=right] at (1.85,0) {Treat LLM\\Output as\\Untrusted Input};
+% labels left of the model box: further left when the task box (candidates) is wider
+\ifcandidates \def\labx{1.55}\else \def\labx{1.85}\fi
+\node[pat, link=treat-llm-output-as-untrusted-input, anchor=east, align=right] at (\labx,0) {Treat LLM\\Output as\\Untrusted Input};
 \ifcandidates
   \node[box, inner sep=3pt, rounded corners=3pt, fit={(prompt)(parser)}] (pair) {};
   \node[mini, cand, minimum width=18mm] (tests) at (3.0,-1.35) {tests};
-  \node[patx, link=regression-set-per-llm-task, anchor=east, align=right] at (1.85,-1.35) {Regression Set\\per LLM Task};
+  \node[patx, link=regression-set-per-llm-task, anchor=east, align=right] at (\labx,-1.35) {Regression Set\\per LLM Task};
   \node[box, fit={(pair)(tests)}] (task) {};
-  \node[lbl, anchor=base west, inner xsep=0pt] (t1) at ([yshift=4pt]task.north west) {task: model + prompt (};
-  \node[patx, link=model-bound-prompt, anchor=base west, inner xsep=0pt] (t2) at (t1.base east) {Model-Bound Prompt};
+  \node[lbl, anchor=base west, inner xsep=0pt] (t1) at ([yshift=4pt]task.north west) {task: generator (};
+  \node[pat, link=build-on-generators-not-models, anchor=base west, inner xsep=0pt] (t2) at (t1.base east) {Build on Generators, Not Models};
   \node[lbl, anchor=base west, inner xsep=0pt] at (t2.base east) {), and tests};
   \def\outer{task}
 \else
   \node[box, fit={(prompt)(parser)}] (pair) {};
-  \node[lbl, anchor=south west, inner xsep=0pt] at (pair.north west) {model + prompt, versioned as one};
+  \node[lbl, anchor=south west, inner xsep=0pt] (g1) at (pair.north west) {generator: model + prompt, versioned as one};
+  \node[pat, link=build-on-generators-not-models, anchor=south west, inner xsep=0pt] at (g1.north west) {Build on Generators, Not Models};
   \def\outer{pair}
 \fi
-\node[mini, multi, minimum width=15mm] (models) at (0.7,1.35) {task $\to$ model\\[-1pt]{\footnotesize main, backup}};
-\node[patx, link=centralized-model-selection, anchor=south, align=center] at (0.7,1.9) {Centralized\\Model Selection};
+\node[mini, multi, minimum width=15mm] (models) at (0.3,1.35) {task $\to$ generator\\[-1pt]{\footnotesize main, backup}};
+\node[patx, link=centralized-model-selection, anchor=south, align=center] at (0.3,1.9) {Centralized\\Model Selection};
 \draw[ref] (llm.west) -- (models.east);
 
 % --- used as is, or checked first; both cleaned up before they are stored
 \node[mini, minimum width=16mm] (check) at (5.7,1.4) {check};
-\node[pat, link=llm-checking-llm, anchor=north, align=center] at (5.7,0.95) {LLM-Checking-\\LLM};
+\node[pat, link=llm-checking-llm, anchor=north, align=center] at (5.78,0.95) {LLM-Checking-\\LLM};
 \node[mini, minimum width=14mm] (post) at (7.75,0) {clean up};
 \node[patx, link=deterministic-postprocessing, anchor=north, align=center] at (7.75,-0.45) {Deterministic\\Postprocessing};
 \draw[sarr] (parser.east) -- node[below, data, pos=0.6] {output} (post.west);
-\draw[sarr] (4.75,0) |- (check.west);
+\draw[sarr] (4.6,0) |- (check.west);
 % the code check rejects too: its red line joins the reject arrow back to the prompt
 \draw[color=badc, line width=0.8pt] ([yshift=1.6mm]parser.east) -| (4.3,2.7);
 \draw[sarr, color=okc] (check.east) -| node[pos=0.7, right, okcond] {pass} (6.85,0.05);

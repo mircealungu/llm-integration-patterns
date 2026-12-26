@@ -173,7 +173,7 @@ def render_embeds(text: str) -> str:
 # (jekyll-redirect-from, which GitHub Pages ships). Keyed by the new permalink.
 REDIRECT_FROM = {
     "/track-output-provenance/": ["/llm-output-provenance/"],  # renamed 2026-10-25
-    "/swap-generators-not-models/": ["/model-bound-prompt/", "/one-wish-per-genie/"],  # renamed 2026-10-28, 2026-12-20
+    "/build-on-generators-not-models/": ["/model-bound-prompt/", "/one-wish-per-genie/"],  # renamed 2026-10-28, 2026-12-20, 2026-12-23
     "/treat-llm-output-as-untrusted-input/": ["/defensive-output-parsing/"],  # renamed 2026-11-05
 }
 

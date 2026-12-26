@@ -32,7 +32,7 @@ The prompt, version `v3`, told the model to use the word exactly in that form, e
 - **Regenerating everything is wasteful.** Most stored outputs would not change under the new prompt, and every regeneration costs a call. Some outputs have also been seen by users already, and would change under them. *(pushes toward regenerating only part of the store)*
 - **The timestamp seems enough.** Every row records when it was created, and the code history says which prompt was deployed when. Recording more for every output costs schema changes and care on every write. *(pushes toward recording nothing more)*
 - **The request logs exist already.** An LLM gateway or the provider's dashboard records every call with its prompt and model. Storing the same facts again next to every output looks like duplication. *(pushes toward relying on the logs)*
-- **The deployed configuration is not always what ran.** A fallback (a backup model, called when the main one fails) can answer from another provider, and two prompts can be live at once during an experiment. *(pushes toward distrusting what the deployment history says)*
+- **The deployed configuration is not always what ran.** A backup generator, called when the main one fails, can answer from another provider, and two prompts can be live at once during an experiment. *(pushes toward distrusting what the deployment history says)*
 - **Prompts change by small edits.** Rewording a line in place is quick, and naming every edit as a new version feels like ceremony. *(pushes toward editing prompts in place)*
 
 ## Solution
@@ -112,6 +112,6 @@ Care alone had not kept the versions honest, so the check moved into the build. 
 
 
 ---
-<div class="pattern-footer-nav"><a class="nav-prev" href="../reject-and-reprompt/">← Reject and Reprompt</a><a class="nav-next" href="../rent-then-build/">Rent, Then Build →</a></div>
+<div class="pattern-footer-nav"><a class="nav-prev" href="../build-on-generators-not-models/">← Build on Generators, Not Models</a><a class="nav-next" href="../rent-then-build/">Rent, Then Build →</a></div>
 
 [💬 Open an issue about this pattern](https://github.com/mircealungu/llm-integration-patterns/issues/new?title=%5BTrack+Output+Provenance%5D+&labels=feedback%2Cmanaging-change-over-time&body=%2A%2ARe%3A%2A%2A+Track+Output+Provenance%0A%2A%2ASection%3A%2A%2A+Managing+Change+Over+Time%0A%2A%2APage%3A%2A%2A+https%3A%2F%2Fllm-patterns.mircealungu.com%2Ftrack-output-provenance%2F%0A%0A%3C%21--+Your+feedback%2C+example%2C+or+counter-example+goes+here.+--%3E)
