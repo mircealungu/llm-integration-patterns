@@ -21,7 +21,7 @@ Zeeguu has an LLM rewrite each article it offers at easier reading [levels](../z
 
 ## Solution
 
-Maintain an explicit, queryable validation state for all LLM-generated content in the data model. Never let LLM-generated content silently become trusted data. Every query that reads this content filters on the states its use can tolerate. The validation state may be a simple flag, but more often it has several ordered levels (e.g., rejected, or one of the ordered levels unverified → passed an automatic check → used without complaint → confirmed by a trusted user).
+Maintain an explicit, queryable validation state for all LLM-generated content in the data model. Never let LLM-generated content silently become trusted data. Every query that reads this content filters on the states its use can tolerate. The validation state may be a simple flag, but more often it has several ordered levels (for example: rejected, or unverified → passed an automatic check → used without complaint → confirmed by a trusted user).
 
 The state records how far an item has been checked, not that it is right. A confirmed item can still be wrong, so a later signal must be able to lower its validation state.
 
@@ -36,8 +36,13 @@ Each stored simplified article version carries a `broken` flag, together with th
 
 ## Consequences
 
+### Benefits
+
 - **Each feature decides how much checking it needs.** A feature where an error does real harm uses only output that a check or a person has confirmed; one where an error costs little can also use output nobody has checked yet. Either way, rejected output is never used as if it were good.
-- **The data model carries a validation state to maintain.** It must be set on every write and updated on every check, and every feature that reads the content must filter on it: one that forgets serves rejected output. It can be a yes/no flag, several levels, or a count of the people who confirmed an item; which one fits depends on the domain.
+
+### Liabilities
+
+- **The data model carries a validation state to maintain.** It must be set on every write and updated on every check, and every feature that reads the content must filter on it: one that forgets serves rejected output.
 
 ## Known Uses
 

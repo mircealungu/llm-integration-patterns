@@ -1,12 +1,12 @@
 # Case Study: Zeeguu
 
-Zeeguu is an open-source language learning platform built around the idea that learners benefit most from engaging with [comprehensible](https://sdkrashen.com/content/books/principles_and_practice.pdf) and [authentic](https://doi.org/10.1017/S0261444807004144) content in their target language. Rather than relying on artificial textbook texts and exercises, Zeeguu helps users find real articles (news, blog posts, and other web content) tailored to both 1\) their *level* and 2\) their *interests*. Then, based on the words they don't understand, it generates personalized vocabulary exercises and audio lessons. 
+Zeeguu is an open-source language learning platform built around the idea that learners benefit most from engaging with [comprehensible](https://sdkrashen.com/content/books/principles_and_practice.pdf) and [authentic](https://doi.org/10.1017/S0261444807004144) content in their target language. Rather than relying on artificial textbook texts and exercises, Zeeguu helps users find real articles (news, blog posts, and other web content) tailored to both their *level* and their *interests*. Then, based on the words they do not understand, it generates personalized vocabulary exercises and audio lessons. 
 
 The platform recommends articles in the learner's target language based on their proficiency and reading preferences, making it **easy to find material that is both engaging and appropriately challenging**. If a text is personally compelling but too difficult, Zeeguu simplifies it to the learner's level using LLMs. 
 
-When users encounter unfamiliar words or phrases while reading, they can get contextual translations on the fly from several translation providers, so the reading experience remains fluid and uninterrupted. One alternative, available on demand, comes from a state-of-the-art LLM offering a more contextually nuanced option (the "Ask an AI" escalation described below). 
+When users encounter unfamiliar words or phrases while reading, they can get contextual translations on the fly from several translation providers, so the reading experience remains fluid and uninterrupted. When a translation feels off or needs more nuance, the reader can ask an LLM to explain the word in context on demand (the "Explain" option described below). 
 
-Every translation a user requests is logged by the system, which over time builds a **detailed model of the learner's vocabulary knowledge**, tracking which words they know, which ones they struggle with, and how well they've retained previously encountered vocabulary.
+Every translation a user requests is logged by the system, which over time builds a **detailed model of the learner's vocabulary knowledge**, tracking which words they know, which ones they struggle with, and how well they have retained previously encountered vocabulary.
 
 Based on this evolving learner model, Zeeguu **generates interactive vocabulary exercises and audio lessons** that focus on the words that matter most for each individual learner, rather than following a generic curriculum. The exercises use the context in which the word was originally encountered, based on the assumption that if the original text was compelling to the learner, examples drawn from it will be too. 
 
@@ -37,17 +37,17 @@ A multi-word expression is a group of words whose meaning is not the sum of its 
 ![[multi-word-expressions.png|35%]]
 *Zeeguu's reader marks two multi-word expressions whose parts are apart in the sentence: können … ausprobieren (can try out) and bietet … an (offers). Both parts of an expression share one color and one translation. Stanza finds the expressions; an LLM translates them.*
 
-### Meanings and The Learner Model {#the-learner-model}
+### Meanings and the Learner Model {#the-learner-model}
 
 A *meaning* is a word paired with one particular translation of it. A meaning is linked to the original context in which it was seen, but can also be associated with other example sentences in which the word carries that same translation. Every translation a learner requests is logged as a meaning, building a model of which meanings they know and which they struggle with, since one word can have several meanings. Meanings are classified (by frequency, CEFR level, and phrase type: single word, collocation, idiom, or expression) and drive which exercises and lessons the learner sees. Vocabulary training trains *meanings*, not words. 
 
 ### Translation
 
-While reading, a learner gets an instant contextual translation that is generated with the help of multiple parallel translation APIs. If they all agree, the translation is inserted above the word. If they disagree, a popup surfaces the disagreement along with the option to escalate to an LLM through the "Ask an AI" action. This is one extra, more expensive step, offered for the cases where it is unclear which of the translations is correct. 
+While reading, a learner gets an instant contextual translation that is generated with the help of multiple parallel translation APIs. If they all agree, the translation is inserted above the word. Opening the translation menu offers alternative translations along with an "Explain" option that escalates to an LLM to explain what the word means in that sentence. This is one extra, more expensive step, offered on demand when the translation alone is not convincing. 
 
 ### Audio Lessons
 
-Zeeguu generates personalized audio lessons: an LLM writes a short script built around the words a learner is studying, and text-to-speech synthesizes the audio. Both steps are slow and costly, so lessons are pre-computed for recently active learners. Once a learner chooses a topic (European history) or a situation (talking to an elderly neighbor on the stairway), a new lesson is generated each day, conditional on the learner having listened to the previous day's lesson. 
+Zeeguu generates personalized audio lessons: an LLM writes a short script built around the words a learner is studying, and text-to-speech synthesizes the audio. Both steps are slow and costly, so lessons are pre-computed for recently active learners. Once a learner chooses a topic (such as European history) or a situation (such as talking to an elderly neighbor on the stairway), a new lesson is generated each day, conditional on the learner having listened to the previous day's lesson. 
 
 ### Vocabulary Exercises
 

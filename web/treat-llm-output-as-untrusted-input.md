@@ -24,11 +24,11 @@ Checking input that comes from outside is old practice: no web form goes unvalid
 
 ## Problem
 
-A response in the wrong format makes the code that reads it fail: either with an error the user sees, or, worse, by carrying on as if the response had said something it did not (treating an unreadable verdict as a yes, say). The same holds for a response that is well formed but unusable, such as an example sentence, written by an LLM to show a word to a language learner, that leaves out the word. How can code use LLM output safely when some responses arrive malformed or unusable?
+A response in the wrong format makes the code that reads it fail: either with an error the user sees, or, worse, by carrying on as if the response had said something it did not (treating an unreadable verdict as a yes, say). The same holds for a response that is well-formed but unusable, such as an example sentence, written by an LLM to show a word to a language learner, that leaves out the word. How can code use LLM output safely when some responses arrive malformed or unusable?
 
 ## Problem in Zeeguu
 
-Before a learner practices a word they saved while reading, Zeeguu asks an LLM whether the translation they saved with it is right, and code reads the verdict out of the reply. The reply used to be a single line: `VALID` followed by details about the word (how common it is, its CEFR level, A1 to C2, and its type), or `FIX` followed by the corrected word and translation. Two lines in that format, for a French word glossed in English (empty fields are allowed); the second corrects *campagne* from "campaign" to "countryside":
+Before a learner practices a word they saved while reading, Zeeguu asks an LLM whether the translation they saved with it is right, and code reads the verdict out of the reply. The reply used to be a single line: `VALID` followed by details about the word (how common it is, its CEFR level, A1 to C2, and its type), or `FIX` followed by the corrected word and translation. Two lines in that format, for a French word translated into English (empty fields are allowed); the second corrects *campagne* from "campaign" to "countryside":
 
 ```text
     VALID|common|A1|single_word||
@@ -41,15 +41,15 @@ In October 2026, Zeeguu moved from Sonnet 4.5 to Sonnet 5.5. The new model behav
 
 ## Forces
 
-- **Trusting the output is easy.** Most responses come back in the requested format, and more and more providers enforce it, so handing the response straight to the code is simple and usually works. *(pulls toward trusting the response)*
-- **Models do not always follow the format.** Asked for JSON, a model may wrap it in a code fence, add a sentence first, stop halfway at the token limit, or refuse. *(pulls toward not trusting the response)*
-- **Strict checks throw away usable replies.** A reply with a stray sentence around valid JSON may still say exactly what the code needs, and rejecting it loses a result. *(pulls toward accepting what looks close enough)*
+- **Trusting the output is easy.** Most responses come back in the requested format, and more and more providers enforce it, so handing the response straight to the code is simple and usually works. *(pushes toward trusting the response)*
+- **Models do not always follow the format.** Asked for JSON, a model may wrap it in a code fence, add a sentence first, stop halfway at the token limit, or refuse. *(pushes toward not trusting the response)*
+- **Strict checks throw away usable replies.** A reply with a stray sentence around valid JSON may still say exactly what the code needs, and rejecting it loses a result. *(pushes toward accepting what looks close enough)*
 
 ## Solution
 
 Check every LLM response in code before anything uses it, as the code would check input from a user. Always:
 
-- **Parse inside a guard.** Run the parse and the checks inside a guard (a `try`/`except` around them), and when one fails, fall back instead of raising. The fallback must count as a failure, never as a pass: skip the item, retry, or ask another provider if there is one, and use a default only if it is the safe answer.
+- **Parse inside a guard.** Run the parse and the checks inside a guard (a `try`/`except` around them), and when one fails, fall back instead of raising. The fallback must count as a failure, never as a pass: skip the item, retry, or ask a backup generator if there is one, and use a default only if it is the safe answer.
 - **Check what code can decide about the content.** Whether or not the provider enforces a schema, check what no schema guarantees: that the response is complete, that it is not a refusal, and that it meets the constraints the code relies on (types, ranges, required fields, or that an index the model returns falls inside the input). Go as far as deterministic code can: a language detector can say a sentence is in the wrong language, and splitting the sentence into words can show that a word is missing.
 - **Make the fallbacks visible.** Log every response that fell back, with its raw text, and count them, so a change that breaks every response shows up as a jump in the count rather than as quietly emptier results.
 
@@ -89,12 +89,17 @@ The same kind of check guards the example sentences that an LLM writes for each 
 
 ## Consequences
 
+### Benefits
+
 - **A malformed response costs one result, not an error.** Repair and the checks recover what they can, and the fallback covers the rest: at worst, one item is missing or, as in Zeeguu, one word stays unchecked.
+
+### Liabilities
+
 - **The fallback rate has to be watched.** Users never see a malformed response, so only the log and the count show when a prompt or model change breaks them.
 - **Repair can hide a broken reply.** The more the code repairs, the more it guesses: closing the brackets of a reply cut off at the token limit turns it into valid JSON that is silently missing its last items. Repairing only known formatting errors, and rejecting the rest, keeps the guessing small.
 - **One parser per kind of call.** Each prompt asks for its own output format, so each needs its own parser and check, kept in step with the prompt as either changes. Zeeguu has about a dozen such functions.
 - **A reply can pass every check and still be wrong.** Code rejects what it knows to be impossible, such as a negative price, but not a plausible value that happens to be false. Those errors reach the user unless a model or a person checks for them.
-- **The checks shrink as providers improve, but do not go away.** Schema enforcement removes the syntax repair, not cut-off answers, refusals, or constraints a schema cannot state, and a fallback model in the chain may enforce nothing. Waiting for the providers therefore does not remove the need for this pattern; it only makes the repair layer smaller.[^dop-regress]
+- **The checks shrink as providers improve, but do not go away.** Schema enforcement removes the syntax repair, not cut-off answers, refusals, or constraints a schema cannot state, and a backup generator may enforce nothing. Waiting for the providers therefore does not remove the need for this pattern; it only makes the repair layer smaller.[^dop-regress]
 
 ## Known Uses
 
@@ -106,7 +111,7 @@ The same kind of check guards the example sentences that an LLM writes for each 
 
 ## Related Patterns
 
-[LLM-Checking-LLM](../llm-checking-llm/) is the other way to check an output: a second model judges what code cannot decide. The two combine, with the cheap check in code first. A failed check of either kind can trigger a retry, as in [Reject and Reprompt](../reject-and-reprompt/), or the next provider, as in [Fail-Fast Provider Chain](../fail-fast-provider-chain/). Provider schema enforcement taking over part of this pattern is the kind of drift the patterns in the section Managing Change Over Time address.
+[LLM-Checking-LLM](../llm-checking-llm/) is the other way to check an output: a second model judges what code cannot decide. The two combine, with the cheap check in code first. A failed check of either kind can trigger a retry, as in [Reject and Reprompt](../reject-and-reprompt/). Provider schema enforcement taking over part of this pattern is the kind of drift the patterns in the section Managing Change Over Time address.
 
 
 

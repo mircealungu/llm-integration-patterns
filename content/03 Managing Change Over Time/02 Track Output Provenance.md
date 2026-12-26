@@ -30,7 +30,7 @@ Store with every LLM-generated artifact a record of what produced it: the model,
 
 Regeneration then becomes a query. It can be as broad as *"everything produced by prompt v2"*, or as narrow as one (model, prompt) pair. When a prompt does well on one model and poorly on another, only that combination is redone. The same query works across every kind of artifact at once.
 
-Record the model that actually answered, not the one the configuration names. Use the same model identifier that the system uses to choose the model, kept in one place (*Centralized Model Selection*), so the stamp and the selection always name the same model.
+Record the generator that actually answered, not the one the configuration names. Use the same model identifier and prompt version that the feature selects (*Build on Generators, Not Models*), so the stamp and the selection always name the same generator.
 
 Give each prompt a version name, and a new one whenever its text changes. A version in the prompt's file name, or a hash of the prompt text, makes this hard to forget. A stamp that stays the same while the prompt changes gives two different prompts the same name, and queries built on it return the wrong rows.
 
@@ -50,7 +50,12 @@ Not every artifact is stamped this well. Simplified articles record the model bu
 
 ## Consequences
 
+### Benefits
+
 - **Selective regeneration becomes a query.** Re-run everything a given prompt or model produced and leave the rest. The same record shows which model and prompt wrote what, for audits and for comparing them.
+
+### Liabilities
+
 - **The guarantee lasts only as long as the discipline.** Every write path must stamp, including new kinds of artifacts added later, and every prompt edit must change the version. A stamp that drifts from what actually produced the artifact quietly returns the wrong rows.
 
 ## War Story: The Nine Hundred Lessons
@@ -84,13 +89,11 @@ Care alone had not kept the versions honest, so the check moved into the build. 
 
 ## Related Patterns
 
+*Build on Generators, Not Models* makes the model and prompt pair the unit a feature selects and swaps; this pattern stamps every stored output with that same unit.
+
 *LLM Content Validation Tracking* records whether an artifact has been confirmed. Provenance records how it was made. Together they say which artifacts to trust and which to regenerate.
 
-*Centralized Model Selection* keeps the model identifier in one place. The stamp should use the same identifier.
-
 *Rent, Then Build* trains a cheaper replacement on labels an LLM produced. Provenance lets it leave out the labels from a prompt version later found to be noisy or biased.
-
-*Soft Invalidation of LLM Artifacts* takes over once provenance has found the stale outputs: it retires them from reuse while the old references that learners already heard keep working.
 
 *Reject and Reprompt* records a refusal with the prompt version, so the system does not ask again until the prompt changes. That record relies on the same versioning of prompts.
 

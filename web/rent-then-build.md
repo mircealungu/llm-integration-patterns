@@ -55,7 +55,12 @@ The classifier answers in milliseconds and costs nothing per call. That makes it
 
 ## Consequences
 
+### Benefits
+
 - **The feature is live from day one.** It gathers real usage and feedback immediately, with the LLM doing the work of a component that does not exist yet.
+
+### Liabilities
+
 - **The replacement learns the LLM's mistakes.** A replacement trained on the LLM's labels is measured against those same labels. Its accuracy says how well it copies the LLM, not how often it is right.
 - **"Temporary" can stick.** Until the replacement takes over, the feature runs at LLM cost and latency.
 - **There are two systems to maintain.** The replacement has to be built, validated and kept up to date next to the LLM.
@@ -70,7 +75,7 @@ The replacement was built, but the LLM was not retired. The crawler still asks t
 - **[Self-Instruct / Alpaca](https://github.com/tatsu-lab/stanford_alpaca)** (Wang et al.; Taori et al., 2023) use a strong LLM to generate the instruction data that fine-tunes a small replacement: the bootstrapping variant.
 - **[Distilling Step-by-Step](https://arxiv.org/abs/2305.02301)** (Hsieh et al., ACL Findings 2023) trains task-specific models up to 700× smaller from LLM-generated rationales.
 
-These are distillation methods from the literature. We did not find a first-hand account of a production feature that completed the full arc.
+These are distillation methods from the literature. We did not find a first-hand account outside Zeeguu of a production feature that completed the full arc.
 
 ## Related Patterns
 

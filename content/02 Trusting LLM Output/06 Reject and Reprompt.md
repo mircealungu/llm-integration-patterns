@@ -42,7 +42,7 @@ That same month, five other lessons went wrong differently: the model did not wr
 
 Check each output after the LLM returns it. When the check rejects an output, regenerate it with a prompt that also says what was wrong, so the model knows what to avoid. The check can be cheap and need no LLM. The loop works the same with any check, including another LLM. 
 
-Bound the number of attempts. If they all fail, log the failure and go on without the output, when the application can do without it.
+Bound the number of attempts. If all attempts fail, log the failure and skip the item when the application can do without it, or surface the error otherwise.
 
 A refusal is different. It is a reply that is not an output at all: the model declines, or objects to the request, for example by pointing out a wrong input. It often comes back as text in place of the output, so the check must tell it apart from a bad output, for example by requiring a structure that a refusal lacks. Do not retry a refusal, not even with a note added to the prompt: the model will decline again, and it might be right to do so. Record it with the prompt version instead, so that the system does not ask again until someone changes the prompt, and so that a person can read why the model declined. 
 
@@ -64,7 +64,12 @@ In all five replies the model was right. Twice it pointed out that Zeeguu had su
 
 ## Consequences
 
+### Benefits
+
 - **The second attempt knows what went wrong.** Naming the failure usually works better than repeating the original instruction. The rest of the system only ever sees outputs that passed the check.
+
+### Liabilities
+
 - **The loop hides how often the model fails.** Every rejection costs another call and its latency, which is why the attempts are bounded. But retries that succeed look like success, so a model or prompt change that makes first attempts fail more often shows up only as extra calls. Track how often first attempts are rejected, per task, not only the final failures.
 - **Refusals must be told apart from bad outputs.** A loop that retries a refusal pushes the model to produce what it declined to produce.
 

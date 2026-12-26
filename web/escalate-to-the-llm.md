@@ -22,12 +22,12 @@ Most results from the cheap tool are good enough, and paying for the LLM on thos
 
 ## Problem in Zeeguu
 
-In Zeeguu, translation APIs (from Google, Azure, and DeepL) translate the words a reader taps. Most of the time the translation is enough. Sometimes the reader is not convinced: the gloss does not fit the sentence, or a compound or idiom seems to mean something else here.
+In Zeeguu, translation APIs (from Google, Azure, and DeepL) translate the words a reader taps. Most of the time the translation is enough. Sometimes the reader is not convinced: the translation does not fit the sentence, or a compound or idiom seems to have a different meaning in context.
 
 ## Forces
 
-- **The LLM does better on the hard cases.** On the inputs where the cheap tool falls short, such as idioms and compounds, an LLM usually does better. *(pulls toward using the LLM)*
-- **Every LLM call costs money and time.** An LLM call costs more than the cheap tool and is slower, so making it on every request would make the common case slower and costlier. *(pulls toward using the cheap tool)*
+- **The LLM does better on the hard cases.** On the inputs where the cheap tool falls short, such as idioms and compounds, an LLM usually does better. *(pushes toward using the LLM)*
+- **Every LLM call costs money and time.** An LLM call costs more than the cheap tool and is slower, so making it on every request would make the common case slower and costlier. *(pushes toward using the cheap tool)*
 
 ## Solution
 
@@ -47,14 +47,19 @@ When the reader is not convinced by a translation, they tap *Explain* in the tra
   <figcaption>In Zeeguu, the inline [translation](../zeeguu/#translation) is the primary path; when the reader wants more, they escalate to an LLM on demand via the &quot;Explain&quot; option.</figcaption>
 </figure>
 
-*Explain* does not send the LLM the translation the reader was shown, because the gloss misled it. For the Danish *narrøv* glossed as "foolish ass", the model reasoned backwards from the gloss and split the word into *nar* + *øv* ("donkey") rather than *nar* + *røv*. With the gloss in the prompt, 0 of 3 runs were correct; with only the word and its sentence, 3 of 3.[^esc-explain] Whether the cheap tool's output helps the escalation or misleads it has to be measured.
+*Explain* does not send the LLM the translation the reader was shown, because that translation misled it. For the Danish *narrøv* translated as "foolish ass", the model reasoned backwards from that translation and split the word into *nar* + *øv* ("donkey") rather than *nar* + *røv*. With the translation in the prompt, 0 of 3 runs were correct; with only the word and its sentence, 3 of 3.[^esc-explain] Whether the cheap tool's output helps the escalation or misleads it has to be measured.
 
 [^esc-explain]: [`explain_selection`](https://github.com/zeeguu/api/blob/c853d767/zeeguu/core/llm_services/llm_service.py#L139) and the measurements in [`prompts/word_explanation.py`](https://github.com/zeeguu/api/blob/c853d767/zeeguu/core/llm_services/prompts/word_explanation.py), in the `zeeguu/api` repository.
 
 ## Consequences
 
+### Benefits
+
 - **Cheap in the common case.** The LLM runs only when a user asks, so most requests never incur its cost or latency.
-- **The user carries the routing.** They must notice the option and use it, and it takes space in the interface. Some readers of earlier versions argued that the user should never have to ask; this pattern accepts that cost because nothing else can tell a poor result from a good one.
+
+### Liabilities
+
+- **The user carries the routing.** They must notice the option and use it, and it takes space in the interface. Requiring the user to ask is a real interface cost, but the pattern accepts it because nothing else can reliably tell a poor result from a good one.
 - **The better answer comes later.** The LLM starts only when the user asks, so its answer takes a full LLM call to arrive. The user is not left empty-handed meanwhile: they already have the cheap result.
 
 ## Known Uses
@@ -64,7 +69,6 @@ When the reader is not convinced by a translation, they tap *Explain* in the tra
 ## Related Patterns
 
 - **Model cascade.** In ML serving, a model cascade has the same shape, cheap tier first and expensive tier on demand, but escalates automatically when the cheap model's own confidence is low. **[FrugalGPT](https://arxiv.org/abs/2305.05176)** (Chen, Zaharia & Zou, 2023) escalates when a scorer rejects the cheap answer, and **[RouteLLM](https://arxiv.org/abs/2406.18665)** (Ong et al., 2024) trains a router that sends only the hard queries to the strong model. The difference is who decides: a score, or the user. Where the cheap tool gives a usable score, a cascade can decide without asking, and the two can be combined.
-- ***Fail-Fast Provider Chain*** moves to the next generator when a call fails. Here the cheap tool did not fail: its answer was not good enough for this reader.
 - **Routing.** When the hard cases can be recognized before the cheap tool runs, send them straight to the LLM. Zeeguu does this for [multi-word expressions](../zeeguu/#multi-word-expressions) whose parts are separated in the sentence, as *call* and *back* are in *I'll call you back*: a translation API would get a fragment without its context, so the whole sentence goes to the LLM and the API is never called.[^esc-mwe]
 
 [^esc-mwe]: [`translate_separated_mwe`](https://github.com/zeeguu/api/blob/c853d767/zeeguu/core/llm_services/mwe_translation_service.py#L114) in the `zeeguu/api` repository.

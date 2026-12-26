@@ -110,10 +110,6 @@ Together, these corroborate the pieces of the pattern, though we found no docume
 
 [Track Output Provenance](../track-output-provenance/) stamps every stored output with the generator that produced it, so the unit selected and swapped here is also the unit recorded there.
 
-[Fail-Fast Provider Chain](../fail-fast-provider-chain/) decides *when* to move to the next generator; this pattern decides *what* the next one is allowed to be.
-
-[Centralized Model Selection](../centralized-model-selection/) keeps every model identifier in one place, keyed by the job each model does. Combined with this pattern, that central registry maps each feature to its generators instead of a single model.
-
 [Treat LLM Output as Untrusted Input](../treat-llm-output-as-untrusted-input/) catches an answer that does not parse. A swapped model that answers a slightly different question parses fine, so only an evaluation of its decisions catches it.
 
 [^sg-717]: The measurements are in zeeguu/api#717, which replaced the bare-word rejection with fields. On six complete Danish articles, DeepSeek answered every one with `unfinished` in under a second; with required fields, it assessed all six and rejected six truncated copies.
