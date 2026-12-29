@@ -7,10 +7,10 @@ Some of these patterns echo general distributed systems wisdom: batching (as in 
 * **Non-determinism**: the same input can yield a different, or malformed, output, so correctness must be enforced around the model (drives *Treat LLM Output as Untrusted Input*, *LLM-Checking-LLM*, *LLM Content Validation Tracking*, and *Reject and Reprompt*).
 * **Asymmetry between generation and verification**: answering one narrow question about an output is easier than producing it (drives *LLM-Checking-LLM*).
 * **General-purpose capability**: the same component can serve as prototype, primary, or fallback (drives *Rent, Then Build* and *Escalate to the LLM*).
-* **A rapidly evolving, vendor-controlled substrate**: models and prompts improve and are deprecated on the vendor's schedule, underneath long-lived data, and each model interprets the same natural-language prompt differently (drives *Build on Generators, Not Models* and *Track Output Provenance*).
-* **Quality-cost-latency tradeoff space**: uniquely wide compared to traditional APIs, and what the efficiency patterns navigate.
+* **Fast-moving, vendor-controlled models**: providers release and retire models on their own schedule while stored outputs live for years, and each model interprets the same natural-language prompt differently (drives *Build on Generators, Not Models* and *Track Output Provenance*).
+* **A wide quality-cost-latency tradeoff**: unlike traditional APIs, LLM calls span wide ranges in price, speed, and quality, which is the tradeoff the efficiency patterns manage.
 
-Individual mitigations shrink as providers and frameworks absorb them: provider-enforced schemas already trim the syntax-repair code in *Treat LLM Output as Untrusted Input*, and prompt caching eases part of *Prompt Amortization*. The underlying patterns, however, endure for as long as the component on the other side of the call remains slow, costly, and non-deterministic. Those are structural properties of the boundary, not quirks of today's APIs; the same pressures would arise even if a human sat behind the interface.
+Some parts of these patterns will shrink as providers add features: enforced JSON schemas already reduce syntax-repair code in *Treat LLM Output as Untrusted Input*, and prompt caching eases part of *Prompt Amortization*. Still, the patterns themselves remain relevant for as long as the component on the other side of the call is slow, expensive, and non-deterministic. Those pressures come from the nature of the boundary, not from quirks of today's APIs; the same problems would arise even if a human sat behind the interface.
 
 <!-- paper-skip -->
 

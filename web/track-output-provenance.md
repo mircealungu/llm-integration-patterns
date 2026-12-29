@@ -91,15 +91,15 @@ In May 2026 the prompt was fixed. But about nine hundred stored lessons already 
   <figcaption>How Zeeguu stored audio lessons before the stamp. Every lesson carried the same label, whatever prompt had written it. The lessons with the ambiguous question (red) could only be found by their text.</figcaption>
 </figure>
 
-Every lesson carried the same label, `claude-v1`, and the prompt file had been edited in place many times. Nothing said which lessons came from which prompt. The nine hundred were found only by searching the scripts' text for the ambiguous phrasing. A label that does not change when the prompt changes records nothing.
+Every lesson carried the same label, `claude-v1`, and the prompt file had been edited in place many times. Nothing said which lessons came from which prompt. The nine hundred were found only by searching the scripts' text for the ambiguous phrasing. When a label never changes as the prompt changes, it tells the team nothing.
 
-Care alone had not kept the versions honest, so the check moved into the build. A CI job now keeps a hash of the text of every versioned prompt. It fails when the text of a prompt changes but its version name stays the same.[^prov-ci]
+Relying on developers to remember was not enough, so the check moved into CI. A build job now keeps a hash of the text of every versioned prompt and fails whenever a prompt's text changes while its version name stays the same.[^prov-ci]
 
 [^prov-ci]: `tools/check_prompt_versions.py` and `.github/workflows/prompt-versions.yml` in the `zeeguu/api` repository.
 
 ## Known Uses
 
-- *Better attested in tooling than in production self-reports.* The capability is productized: [MLflow Prompt Registry](https://mlflow.org/docs/latest/genai/prompt-registry/) and [LangSmith](https://docs.langchain.com/langsmith/prompt-engineering-concepts) version prompts and record which prompt/model produced each output, confirming the pattern's core claim that the *prompt* deserves versioning as much as the model, but these are tools, not documented in-app deployments.
+- *Better attested in tooling than in production self-reports.* Several tools already support this: [MLflow Prompt Registry](https://mlflow.org/docs/latest/genai/prompt-registry/) and [LangSmith](https://docs.langchain.com/langsmith/prompt-engineering-concepts) both version prompts and record which prompt and model produced each output. That confirms teams need prompt versioning alongside model versioning, though these are tools rather than documented in-app deployments.
 - *Adjacent production pipelines.* [DoorDash](https://careersatdoordash.com/blog/doordash-profile-generation-llms-understanding-consumers-merchants-and-items/) stores versioned LLM-generated profiles and "treat[s] prompts as code"; [Etsy](https://www.etsy.com/codeascraft/understanding-etsyas-vast-inventory-with-llms) stores Pydantic-validated LLM attribute extractions over 100M+ listings. Both store LLM artifacts at scale and version prompts, but neither publicly describes stamping *each artifact* with its prompt version to drive *selective* regeneration, which is the key mechanism here. We did not find a first-hand account of the full pattern, so Zeeguu is our instance.
 
 ## Related Patterns

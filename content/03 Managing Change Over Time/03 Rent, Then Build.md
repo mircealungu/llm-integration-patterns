@@ -17,7 +17,7 @@ Zeeguu recommends news articles at the learner's level, so every article it craw
 ## Forces
 
 - **Shipping now gets the feature, and its usage, immediately.** A general-purpose LLM can do the task the day it is needed, before any replacement exists. *(pushes toward renting)*
-- **Running the LLM indefinitely is costly and cedes control.** The feature keeps paying per call, and a core capability stays rented from a vendor who prices and deprecates on their own schedule. *(pushes toward building a replacement)*
+- **Running the LLM indefinitely is costly and cedes control.** The feature keeps paying per call, and a core capability depends on a vendor who can change prices or retire models on their own schedule. *(pushes toward building a replacement)*
 - **The replacement cannot be built yet.** A dedicated model needs training data that does not exist at the outset, and deterministic rules are hard to specify before real outputs show which parts of the task are mechanical. *(pushes toward relying on the LLM for now)*
 
 ## Solution

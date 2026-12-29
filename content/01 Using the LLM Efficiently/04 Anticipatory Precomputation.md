@@ -64,4 +64,4 @@ Zeeguu uses the first two sources:
 
 ## Related Patterns
 
-Unlike a result cache, which stores an answer only after it was first requested, this pattern computes it before anyone asks; Yelp's own description, "caching (pre-computing)", sits between the two. Precomputed work is offline, so it can be batched with *Prompt Amortization*. The same move appears outside generation: **[ColBERT](https://arxiv.org/abs/2004.12832)** (Khattab & Zaharia, SIGIR 2020) precomputes passage embeddings for a whole corpus, so a query runs only cheap matching.
+Unlike a result cache, which stores an answer only after it was first requested, this pattern computes it before anyone asks; Yelp's own description, "caching (pre-computing)", sits between the two. Precomputed work is offline, so it can be batched with *Prompt Amortization*. The same idea appears outside text generation: **[ColBERT](https://arxiv.org/abs/2004.12832)** (Khattab & Zaharia, SIGIR 2020) precomputes passage embeddings for a whole corpus, so a query runs only cheap matching.

@@ -34,7 +34,7 @@ At the end of July 2026, after a server-side update to DeepSeek, the crawl job (
 
 ## Forces
 
-- **Every model reads the same prompt its own way.** Models differ in how they read ambiguous wording, in their formatting habits and in how readily they stop early: an instruction that allows a short answer ("if X, reply only with Y") is taken more eagerly by some models than by others. Even request settings such as thinking effort change how a model judges the same text. A prompt iterated on one model ends up fitted to that model without anyone deciding so. *(pushes toward pairing each model with its own prompt and settings)*
+- **Every model reads the same prompt its own way.** Models differ in how they read ambiguous wording, in their formatting habits and in how readily they stop early: an instruction that allows a short answer ("if X, reply only with Y") is taken more eagerly by some models than by others. Even request settings such as thinking effort change how a model judges the same text. When a team tunes a prompt on one model over time, the prompt quietly becomes tailored to that model's habits without anyone intending it. *(pushes toward pairing each model with its own prompt and settings)*
 - **Models and provider APIs look interchangeable.** Frontier models are capable enough that, for simple, well-specified tasks, they often are interchangeable, making it easy to assume the same holds for more complex prompts. Because provider APIs also share the same shape (messages in, text out), switching models is a trivial change. *(pushes toward swapping the model alone and keeping the prompt template)*
 - **Maintaining prompts and checking models costs effort.** Writing a separate prompt for every model multiplies the text to maintain, and evaluating each model-prompt pair on real inputs takes time and review whenever a prompt or model changes. *(pushes toward one shared prompt and untested swaps)*
 
@@ -49,15 +49,15 @@ Make the generator, not the model, the unit a feature selects, versions and swap
   <figcaption>Failover between evaluated generators: the backup shares the prompt by default and forks its own if evaluation shows divergence; with no evaluated backup, the call fails visibly.</figcaption>
 </figure>
 
-Admit a generator to a feature only after evaluating how its model reads its prompt on recorded production inputs. Compare the outputs themselves, not only whether they parse: how many items each generator rejects, which labels it assigns, how often it agrees with the current generator on the same inputs, and, on a sample checked by hand or rated blind by another model, how good its texts are. Even a few dozen real inputs catch gross divergence.
+Put a generator into production only after evaluating how its model reads its prompt on recorded production inputs. Compare the outputs themselves, not only whether they parse: how many items each generator rejects, which labels it assigns, how often it agrees with the current generator on the same inputs, and, on a sample checked by hand or rated blind by another model, how good its texts are. Even a few dozen real inputs catch gross divergence.
 
-Multiple generators can point to the same prompt, following a copy-on-divergence rule (much like copy-on-write): share one prompt across models by default, and fork a model-specific copy only when an evaluation shows that a model reads the shared one differently. Sharing avoids maintaining duplicate wording for the common case, but it is a convenience, not a claim of equivalence: a new generator pointing to an existing prompt still requires evaluation before admission.
+Multiple generators can point to the same prompt, following a copy-on-divergence rule (much like copy-on-write): share one prompt across models by default, and fork a model-specific copy only when an evaluation shows that a model reads the shared one differently. Sharing a prompt avoids maintaining duplicate copies in the common case, but it does not mean two models will behave alike: a new generator pointing to an existing prompt still needs to be evaluated before going into production.
 
-A failover uses only the generators admitted for that feature. A feature with only one evaluated generator has no backup: when that generator is down, the call fails visibly rather than silently running an untested substitute.
+A failover uses only the generators evaluated for that feature. A feature with only one evaluated generator has no backup: when that generator is down, the call fails visibly rather than silently running an untested substitute.
 
 ## Solution in Zeeguu
 
-Zeeguu's crawler and simplification generators are declared in one module.[^sg-generators] Callers name a feature, and the module decides which generator serves it; when a provider cannot serve a request (an outage, a rate limit, or a reached spend limit), the next declared generator runs once, without retrying the failed provider, using its own model and prompt, and the stored output records whichever generator's model and prompt version actually answered.[^sg-run] Simplified, the registry reads:
+Zeeguu's crawler and simplification generators are declared in one module.[^sg-generators] Callers ask for a feature by name, and the module picks its generator. When a provider fails (because of an outage, a rate limit, or a reached spend limit), the module does not retry it; instead, it falls through once to the next generator in the list, using that generator's own model and prompt, and stamps the stored output with whichever model and prompt version actually answered.[^sg-run] Simplified, the registry reads:
 
 ```python
 GENERATORS = {

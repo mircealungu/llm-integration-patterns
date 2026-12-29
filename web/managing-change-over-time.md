@@ -8,7 +8,7 @@ permalink: /managing-change-over-time/
 [← All patterns](../#the-patterns)
 
 
-An LLM integration is not static: prompts and models improve, vendors retire dated snapshots on their own schedule, and the LLM's own role in a feature shifts as the system matures. The patterns in this section manage that change: building features on generators, each a model together with its prompt, instead of on models alone, stamping stored output with the generator that made it so the stale can be found and regenerated, and treating the LLM as a temporary stand-in for a cheaper component still to be built. The unifying force is a fast-moving, vendor-controlled substrate sitting under long-lived data.
+An LLM integration keeps shifting after launch: prompts and models improve, vendors retire older snapshots on their own schedule, and a feature may eventually outgrow the LLM altogether. The patterns in this section address that churn. The first pairs each model with its prompt as a single unit (a generator) instead of swapping models underneath an existing prompt. The second records which generator produced each stored output so stale rows can be found and regenerated later. The third uses the LLM as a temporary stand-in while a cheaper, dedicated replacement is built. All three respond to the same mismatch: application data lives for years, while the models underneath it change every few months.
 
 - [Build on Generators, Not Models](../build-on-generators-not-models/) <span style="color:#c8a415">★</span>
 - [Track Output Provenance](../track-output-provenance/) <span style="color:#c8a415">★</span>

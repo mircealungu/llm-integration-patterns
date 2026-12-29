@@ -55,11 +55,11 @@ Before a generated sentence is used in an exercise, a second LLM call asks one n
 ### Liabilities
 
 - **Every item pays an extra LLM call.** Checking adds another call's tokens and latency to every generated output; if the errors are rare or minor, the check can cost more than it saves.
-- **It narrows the error rate; it does not remove it.** The checker is itself an LLM and returns its own false verdicts, so what passes is still best-effort.
+- **It lowers the error rate rather than eliminating errors.** The checker is itself an LLM and returns its own false verdicts, so what passes is still best-effort.
 
 ## War Story: A Check Not Worth Its Cost
 
-A check that works may still cost more than it saves. Zeeguu ran a second call over every [simplified article](../zeeguu/#article-simplification): it read each simplified title and body and returned grammar corrections, which were applied to the text.[^check-grammar] Between December 2025 and April 2026, roughly 96% of title corrections and 72% of body corrections changed two characters or fewer: small slips, not broken sentences. The check worked, but every simplified version paid an extra call for changes few readers would notice, and it is now disabled by default. That verification is cheaper than generation says nothing about whether the errors are worth catching; only measurement answers that.
+A check that works may still cost more than it saves. Zeeguu ran a second call over every [simplified article](../zeeguu/#article-simplification): it read each simplified title and body and returned grammar corrections, which were applied to the text.[^check-grammar] Between December 2025 and April 2026, roughly 96% of title corrections and 72% of body corrections changed two characters or fewer: small slips, not broken sentences. The check worked, but every simplified version paid an extra call for changes few readers would notice, and it is now disabled by default. Even when verification is cheaper than generation, the errors it catches may not matter enough to justify the extra call; teams have to measure the actual impact to know.
 
 ## Known Uses
 
@@ -71,7 +71,7 @@ A check that works may still cost more than it saves. Zeeguu ran a second call o
 
 *Treat LLM Output as Untrusted Input* checks in code what code can decide, such as the format, the language, or whether a word is present; this pattern asks a model what code cannot decide, such as whether the word is used in the right sense. The cheap check in code runs first. A failed check can feed *Reject and Reprompt*. Whatever happens on a failure, the verdict itself, pass or fail, can be stored with the output by *LLM Content Validation Tracking*, so later code knows what was checked.
 
-The second call is not more generation. An ensemble averages several generations, and chain-of-thought elaborates one; this pattern spends the call on verification instead. Nor is it self-correction: a model asked to revise its own reasoning with no new signal shows no such gain and can even get worse ([Huang et al.](https://arxiv.org/abs/2310.01798), [Stechly et al.](https://arxiv.org/abs/2402.08115)). The check works because it asks a *different* question in a *separate* call, much as checking a proposed answer is often easier than finding one.
+This is different from generating more answers (as in an ensemble) or elaborating one (as in chain-of-thought), because the extra call checks a result rather than producing one. It is also different from self-correction: a model asked to revise its own reasoning with no new signal shows no such gain and can even get worse ([Huang et al.](https://arxiv.org/abs/2310.01798), [Stechly et al.](https://arxiv.org/abs/2402.08115)). The check works because it asks a *different* question in a *separate* call, much as checking a proposed answer is often easier than finding one.
 
 [^check-grammar]: `GrammarCorrectionService` in the `zeeguu/api` repository.
 

@@ -87,6 +87,6 @@ The first fix for the silent lessons was a retry. When a reply came back as pros
 
 ## Related Patterns
 
-This pattern owns no check of its own; it decides what happens when a check fails. The check comes from *Treat LLM Output as Untrusted Input*, which decides in code what code can decide and repairs known formatting errors in place, with no second call, or from *LLM-Checking-LLM*, which spends a second LLM call on what code cannot decide. Both name this loop as one way to act on a failed check.
+This pattern does not define the check itself; it only defines what to do when a check fails. The check can be deterministic code (*Treat LLM Output as Untrusted Input*, which also fixes known formatting slips without a second call) or a second model (*LLM-Checking-LLM*, for judgment calls that code cannot make). Both name this loop as one way to act on a failed check.
 
 *LLM Content Validation Tracking* records the checks run on stored content. The refusal record does a different job: it keeps the system from attempting the work again. It matters most under *Anticipatory Precomputation*, where a scheduled job would otherwise rediscover the same refusal on every run.
