@@ -49,7 +49,7 @@ else:
 
 # --- PAPER-ONLY METADATA (edit here; never touches the shared Markdown) -------
 META = {
-    "title": "Architectural Patterns for Integrating LLMs "
+    "title": "Design Patterns for Integrating LLMs "
              "into User-Facing Applications",
     "subtitle": "Lessons from a language-learning platform",
     "author": "Mircea Lungu",
@@ -75,7 +75,7 @@ META = {
         "retrieval-augmented pipelines, have taken most of the attention. "
         "Fitting a model into an application that already exists is a "
         "different problem. We present a catalog of ten recurring "
-        "architectural patterns for that case, grounded in nearly two years of "
+        "design patterns for that case, grounded in nearly two years of "
         "LLM integration work on Zeeguu, an open-source language-learning "
         "platform with several hundred monthly active users. The patterns are "
         "grouped into three themes, using the LLM efficiently, trusting its "

@@ -49,12 +49,14 @@ Where they pay off:
 
 Keep this strictness in code, where it is deterministic and testable, rather than in ever-longer prompt instructions: the prompt asks, the code checks. Stop where code can no longer decide. Whether a sentence uses a word in the right sense is a question of meaning, and a model has to judge it (*LLM-Checking-LLM*).
 
+As providers improve, the repair layer shrinks but the checks do not go away: schema enforcement removes syntax repair, not cut-off answers, refusals, or constraints a schema cannot state, and a backup generator may enforce nothing. Waiting for providers therefore makes the repair layer smaller rather than removing the need for this pattern.[^dop-regress]
+
 ![[treat-llm-output-as-untrusted-input-diagram.svg]]
 *A provider that enforces a schema sends JSON straight to the check; output from one that does not has its syntax repaired in code first. Either way, code checks what no schema guarantees (the response is complete, not a refusal, and any index it returns falls inside the input), and a response that fails degrades to a fallback instead of raising.*
 
 ## Solution in Zeeguu
 
-The fix answers each part of that failure.[^dop-834] The validator now requests structured output: the API holds the reply to a JSON schema, so no free text can come before the verdict, and the schema's first field, `reason`, gives the model a place for the reasoning it wants to write. The model fills the fields in order, so the reasoning comes first and cannot crowd out the verdict. With the schema enforced, no repair layer is needed. The token limit went from 200 to 1000, so the reply is not cut off. The limit is a ceiling, not a price: a call is billed for the tokens the model writes, so the higher limit costs nothing on a short reply. And a reply that still cannot be read no longer counts as a pass: the word stays unchecked and the failure is reported. On the same 50 cases, no reply was wrongly passed. Simplified, the validator reads:[^dop-validator]
+The fix answers each part of that failure. The validator now requests structured output: the API holds the reply to a JSON schema, so no free text can come before the verdict, and the schema's first field, `reason`, gives the model a place for the reasoning it wants to write. The model fills the fields in order, so putting `reason` first lets it reason inside the schema before committing to a verdict, and raising the token limit from 200 to 1000 keeps that reasoning from crowding out the verdict. With the schema enforced, no repair layer is needed. The limit is a ceiling, not a price: a call is billed for the tokens the model writes, so the higher limit costs nothing on a short reply. And a reply that still cannot be read no longer counts as a pass: the word stays unchecked and the failure is reported. On the same 50 cases, no reply was wrongly passed. Simplified, the validator reads:[^dop-validator]
 
 ```python
 def validate(word, translation, sentence):
@@ -86,7 +88,6 @@ The same kind of check guards the example sentences that an LLM writes for each 
 - **Repair can hide a broken reply.** The more the code repairs, the more it guesses: closing the brackets of a reply cut off at the token limit turns it into valid JSON that is silently missing its last items. Repairing only known formatting errors, and rejecting the rest, keeps the guessing small.
 - **One parser per kind of call.** Each prompt asks for its own output format, so each needs its own parser and check, kept in step with the prompt as either changes. Zeeguu has about a dozen such functions.
 - **A reply can pass every check and still be wrong.** Code rejects what it knows to be impossible, such as a negative price, but not a plausible value that happens to be false. Those errors reach the user unless a model or a person checks for them.
-- **The checks shrink as providers improve, but do not go away.** Schema enforcement removes the syntax repair, not cut-off answers, refusals, or constraints a schema cannot state, and a backup generator may enforce nothing. Waiting for the providers therefore does not remove the need for this pattern; it only makes the repair layer smaller.[^dop-regress]
 
 ## Known Uses
 
@@ -98,4 +99,4 @@ The same kind of check guards the example sentences that an LLM writes for each 
 
 ## Related Patterns
 
-*LLM-Checking-LLM* is the other way to check an output: a second model judges what code cannot decide. The two combine, with the cheap check in code first. A failed check of either kind can trigger a retry, as in *Reject and Reprompt*. Provider schema enforcement taking over part of this pattern is the kind of drift the patterns in the section Managing Change Over Time address.
+*LLM-Checking-LLM* is the other way to check an output: a second model judges what code cannot decide. The two combine, with the cheap check in code first. A failed check of either kind can trigger a retry, as in *Reject and Reprompt*. *Build on Generators, Not Models* matters here too: a backup generator on a different provider may not enforce the same JSON schema as the primary.

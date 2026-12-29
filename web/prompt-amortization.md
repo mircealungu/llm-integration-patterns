@@ -35,7 +35,7 @@ Zeeguu makes twenty-one kinds of LLM call. In most of them, a fixed template of 
 
 - **Detailed prompts work better.** The more precisely the rules describe the task, the more accurate and consistent the output. *(pushes toward big prompts)*
 - **Cost follows the tokens sent.** Providers charge per token, and locally hosted LLMs use energy in proportion to the tokens they process. Every call sends its whole prompt again, so a big prompt is paid for once per item. *(pushes toward sending fewer tokens)*
-- **Quality drops with more items per call.** The more items one call carries, the worse the model handles each one: it might skip some, mix them up, or shorten its answers. With many small inputs this starts after about 15 to 20 items, long before the context window is full; with full-length outputs, after only a few. How much depends on the model and the task, and only measuring tells. *(pushes toward small calls)*
+- **Quality drops with more items per call.** Packing more work into one call degrades per-item quality long before the context window fills: the model might skip items, mix them up, or shorten its answers. How quickly quality drops depends on the model and the task, and only measuring tells. *(pushes toward small calls)*
 
 ## Solution
 
@@ -53,7 +53,7 @@ Put several items into one call, so the prompt is paid once per call instead of 
 
 Zeeguu uses both forms, on two of the calls above:
 
-- **Fan-in: meaning-frequency and idiom-tagging.** Zeeguu stores each word a learner saves together with its translation, a pair it calls a [*meaning*](../zeeguu/#the-learner-model). An offline job sends about 15 of them per call and gets back for each one how common it is and whether the phrase is worth studying as a unit: an idiom such as *break the ice* is; a random pair such as *doctor for* is not.[^amort-meaning]
+- **Fan-in: meaning-frequency and idiom-tagging.** Zeeguu stores each word a learner saves together with its translation, a pair it calls a [*meaning*](../zeeguu/#the-learner-model). In Zeeguu's experience, quality on small classification inputs degrades past roughly 15 to 20 items per call, long before the context window fills; an offline job sends about 15 meanings per call and gets back for each one how common it is and whether the phrase is worth studying as a unit: an idiom such as *break the ice* is; a random pair such as *doctor for* is not.[^amort-meaning]
 - **Fan-out: example-sentence generation.** One call asks for three example sentences for a word, so its template is paid once for all three.[^amort-examples]
 
 Fan-out also has a case where Zeeguu went back to one call per item. It used to ask for an article to be [simplified](../zeeguu/#article-simplification) to several levels in a single call: a B2 article came back at B1, A2 and A1 at once. Writing several versions in one answer, the model shortened them and merged paragraphs. An evaluation showed that one call per level simplifies much better, so Zeeguu now pays for the extra calls.[^amort-simplify] For that task, the batch size that works is one.
@@ -67,7 +67,7 @@ Fan-out also has a case where Zeeguu went back to one call per item. It used to 
 
 ### Benefits
 
-- **Cost and latency amortize with batch size.** The fixed preamble is paid once per call instead of once per item, so per-item token cost *and* wall-clock latency fall roughly inversely with the batch size.
+- **Cost and latency amortize with batch size.** The fixed preamble is paid once per call instead of once per item, so the fixed prompt's per-item token cost and per-call overhead fall inversely with the batch size. Savings are largest when the preamble dwarfs the per-item inputs and outputs; output tokens still scale linearly with batch size.
 
 ### Liabilities
 
@@ -78,7 +78,7 @@ Fan-out also has a case where Zeeguu went back to one call per item. It used to 
 ## Known Uses
 
 - *The fan-in direction is prior art.* Packing many independent inputs under one shared prompt is the published **[batch prompting](https://arxiv.org/abs/2301.08721)** technique (Cheng, Kasai & Yu, EMNLP 2023), which cuts token and time cost roughly inverse-linearly with batch size. This pattern's contribution is to add the *fan-out* direction and to frame both as a single move: amortizing one fixed preamble.
-- The *fan-out* direction maps directly to structured-output calls that emit several keyed results at once, and to OpenAI's multi-output `n` parameter (which requests several completions per call).
+- The *fan-out* direction maps directly to structured-output calls that emit several keyed results at once; OpenAI's `n` parameter shares the goal by sampling several independent completions from one prompt.
 
 ## Related Patterns
 

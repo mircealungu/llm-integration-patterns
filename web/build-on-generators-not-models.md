@@ -30,7 +30,7 @@ How can a feature be built so that selecting or changing a model does not silent
 
 When Zeeguu [crawls](../zeeguu/#crawling) a new article, one LLM call assesses multiple aspects of it: its CEFR difficulty [level](../zeeguu/#cefr-levels), and whether it is disturbing, paywalled, or promotional. The same LLM call also writes a short preview summary for each easier level. To reject a paywalled article, the prompt let the model reply with a single bare word (`unfinished`) instead of writing the full assessment. One prompt template served both providers, Anthropic and DeepSeek, selected by a `--provider` flag in the crawl job (with round-robin as the code's default).
 
-At the end of July 2026, after a server-side update to DeepSeek, the crawl job (`--provider deepseek`) began rejecting 90 to 100% of articles as paywalled. The maintainers read this as a DeepSeek regression and switched the crawler to Anthropic, which on the same prompt rejected only 2 to 3%. In fact, the updated DeepSeek model simply interpreted the prompt differently, taking the one-word `unfinished` shortcut on almost every article where Anthropic rarely did.[^sg-717] Running the same prompt on a different model had silently changed what the feature did, and nothing in the code flagged it.
+At the end of July 2026, after a server-side update to DeepSeek, the crawl job (`--provider deepseek`) began rejecting 90 to 100% of articles as paywalled. The maintainers concluded DeepSeek had broken and switched the crawler to Anthropic, which on the same prompt rejected only 2 to 3%. In fact, the updated DeepSeek model was not broken; it simply took the prompt's one-word `unfinished` shortcut on almost every article where Anthropic rarely did.[^sg-717] Running the same prompt on a different model had silently changed what the feature did, and nothing in the code flagged it.
 
 ## Forces
 
@@ -40,7 +40,7 @@ At the end of July 2026, after a server-side update to DeepSeek, the crawl job (
 
 ## Solution
 
-We call a model together with its prompt template a *generator*, because together they form the black box that generates text. Each generator has an identity combining its model identifier and its prompt version, so changing either produces a new generator. Model-specific request settings that affect behavior (such as thinking effort, temperature, token budget, and stop sequences) belong to the generator too, and changing them calls for a new generator as well.
+We call a model together with its prompt template and behavior-affecting request settings (such as thinking effort, temperature, token budget, and stop sequences) a *generator*, because together they form the black box that generates text. Each generator has an identity combining its model identifier, prompt version, and settings, so changing any of them produces a new generator.
 
 Make the generator, not the model, the unit a feature selects, versions and swaps. Moving to a backup, a cheaper tier, or a newer snapshot means switching to another generator, never pointing the same prompt at another model.
 
@@ -76,9 +76,9 @@ GENERATORS = {
 }
 ```
 
-In the code, the model identifiers are imported from `models.py` (Anthropic pins a version; DeepSeek exposes only the floating `deepseek-chat` alias), and model-specific request settings (such as Haiku's thinking budget) attach to each model identifier in `claude_client.py`. Two Zeeguu features show the shared and forked cases:
+In the code, the model identifiers are imported from `models.py` (Anthropic pins a version; DeepSeek exposes only the floating `deepseek-chat` alias), and model-specific request settings (such as Haiku's thinking budget) are folded into per-model client configuration in `claude_client.py` rather than stored as a separate provenance column. Two Zeeguu features show the shared and forked cases:
 
-- **Converging on a shared prompt (article assessment).** Rather than maintain two prompts, Zeeguu closed the bare-word `unfinished` shortcut by replacing it with required fields (`INCOMPLETE_ARTICLE: YES/NO`), letting DeepSeek and Claude Haiku share one assessment prompt.[^sg-717] Evaluating both generators on production articles caught two differences before rollout. DeepSeek applied the prompt's three-paragraph rule literally and rejected more short articles (19% vs. 2 to 3% on Anthropic); the maintainers kept the stricter behavior and lowered the monitoring alert to match.[^sg-threshold] On the same prompt, Haiku 5.5 needed low-effort thinking enabled (with thinking off, it missed disturbing articles and let twice as much junk through).[^sg-haiku-eval]
+- **Converging on a shared prompt (article assessment).** Rather than maintain two prompts, Zeeguu closed the bare-word `unfinished` shortcut by replacing it with required fields (`INCOMPLETE_ARTICLE: YES/NO`), letting DeepSeek and Claude Haiku share one assessment prompt. Evaluating both generators on production articles caught two differences before rollout. DeepSeek applied the prompt's three-paragraph rule literally and rejected more short articles (19% vs. 2 to 3% on Anthropic); the maintainers kept the stricter behavior and lowered the monitoring alert to match.[^sg-threshold] On the same prompt, Haiku 5.5 needed low-effort thinking enabled (with thinking off, it missed disturbing articles and let twice as much junk through).[^sg-haiku-eval]
 - **Forking on divergence (article simplification).** When Zeeguu runs on-demand [article simplification](../zeeguu/#article-simplification) to a learner's level, `LEVEL_SIMPLIFICATION` pairs each model with its own prompt. DeepSeek runs a *strict* prompt, which adds hard per-level limits (at A1, at most eight words per sentence) and lists the article's words that are too rare for the level. The backup is Claude Haiku with a simpler prompt that omits those extra constraints. On 66 articles in 11 languages, rated blind by another LLM, the strict prompt raised DeepSeek's simplifications from about 3.3 to 4.1 out of 5, but made Haiku's less faithful to the original.[^sg-simplify] Sending the strict prompt to the backup would have made the backup worse.
 
 ## Consequences
@@ -96,7 +96,7 @@ In the code, the model identifiers are imported from `models.py` (Anthropic pins
 
 ## War Story: The Outage That Started as a Prompt Bug
 
-Zeeguu already had two providers for article assessment, yet ended up with a week-long outage. When DeepSeek rejected 90 to 100% of crawled articles at the end of July 2026, the maintainers blamed the model and removed DeepSeek from the crawl job on 2 August. Three weeks later, Anthropic hit its monthly spend limit, and assessment stopped across every language for over a week. Because a prompt bug on a new model looked like a broken provider, the team threw away a working backup before checking the prompt.
+Zeeguu already had two providers for article assessment, yet ended up with a week-long outage. When DeepSeek rejected 90 to 100% of crawled articles at the end of July 2026, the maintainers blamed the model and removed DeepSeek from the crawl job on August 2. Three weeks later, Anthropic hit its monthly spend limit, and assessment stopped across every language for over a week. Because a prompt bug on a new model looked like a broken provider, the team threw away a working backup before checking the prompt.
 
 ## Known Uses
 
@@ -113,8 +113,8 @@ Together, these corroborate the pieces of the pattern, though we found no docume
 [Treat LLM Output as Untrusted Input](../treat-llm-output-as-untrusted-input/) catches an answer that does not parse. A swapped model that answers a slightly different question parses fine, so only an evaluation of its decisions catches it.
 
 [^sg-717]: The measurements are in zeeguu/api#717, which replaced the bare-word rejection with fields. On six complete Danish articles, DeepSeek answered every one with `unfinished` in under a second; with required fields, it assessed all six and rejected six truncated copies.
-[^sg-threshold]: Commit `67ecda2b` ("Retune the coverage threshold to the post-#717 baseline") in the `zeeguu/api` repository: 118 of 629 Danish articles rejected on 29 August 2026 (averaging 190 words against 598), so the coverage alert was lowered to match.
-[^sg-haiku-eval]: `tools/eval_haiku_models.py` and the module docstring of `zeeguu/core/llm_services/claude_client.py` (14 October 2026), in the `zeeguu/api` repository.
+[^sg-threshold]: Commit `67ecda2b` ("Retune the coverage threshold to the post-#717 baseline") in the `zeeguu/api` repository: 118 of 629 Danish articles rejected on August 29, 2026 (averaging 190 words against 598), so the coverage alert was lowered to match.
+[^sg-haiku-eval]: `tools/eval_haiku_models.py` and the module docstring of `zeeguu/core/llm_services/claude_client.py` (October 14, 2026), in the `zeeguu/api` repository.
 [^sg-simplify]: `simplify_text` in `zeeguu/core/llm_services/simplification_service.py` and the evaluation described in `zeeguu/core/llm_services/prompts/level_simplification.py`, in the `zeeguu/api` repository.
 [^sg-generators]: `GENERATORS` and `Generator` in `zeeguu/core/llm_services/generators.py`, in the `zeeguu/api` repository.
 [^sg-run]: `_run_generators` and `_store_level_summaries` in `zeeguu/core/llm_services/simplification_and_classification.py`, and `test_provider_failover.py`, in the `zeeguu/api` repository.

@@ -10,19 +10,19 @@ permalink: /escalate-to-the-llm/
 </nav>
 
 
-*Serve the common case with a cheap tool; call the LLM only when the user questions the result.*
+*Serve the common case with a cheap tool; call the LLM only when an external signal shows the result may fall short.*
 
 ## Context
 
-A feature can be produced either by a cheap specialized tool (a translation API, a classical classifier) or by an LLM. The tool's answer is shown to the user. The tool gives no score saying how sure it is, but the user often notices when its answer feels off.
+A feature can be produced either by a cheap specialized tool (a translation API, a classical classifier) or by an LLM. The tool's answer is shown to the user. The tool gives no score saying how sure it is, so the system cannot tell from a single answer alone whether it fell short.
 
 ## Problem
 
-Most results from the cheap tool are good enough, and paying for the LLM on those is waste. A few are not, and on those the LLM is worth its cost. How can a system call the LLM only for the results that fall short?
+Most results from the cheap tool are good enough, and paying for the LLM on those is waste. A few are not, and on those the LLM is worth its cost. How can a system call the LLM only for the results that fall short, when the cheap tool does not say how confident it is?
 
 ## Problem in Zeeguu
 
-In Zeeguu, translation APIs (from Google, Azure, and DeepL) translate the words a reader taps. Most of the time the translation is enough. Sometimes the reader is not convinced: the translation does not fit the sentence, or a compound or idiom seems to have a different meaning in context.
+In Zeeguu, translation APIs (from Google, Azure, and DeepL) translate the words a reader taps. Most of the time the translation is enough. Sometimes it is not: the translation does not fit the sentence, a compound or idiom has a different meaning in context, or the translation providers themselves disagree on what the word means. None of those APIs returns a confidence score saying when its translation should be doubted.
 
 ## Forces
 
@@ -31,36 +31,46 @@ In Zeeguu, translation APIs (from Google, Azure, and DeepL) translate the words 
 
 ## Solution
 
-Show the cheap tool's result first, and give the user a way to ask for a better one. On that signal, call the LLM with the original input and, where it helps, the cheap tool's output and the user's feedback, so the escalation refines rather than restarts. The LLM may answer a different question than the tool did: Zeeguu's translation gives a word, the escalation explains it.
+Serve the cheap tool's result first, and call the LLM only when an external signal suggests the result may fall short. When a cheap tool gives no confidence score of its own, two signals work in practice:
+
+- **User-triggered escalation.** Give the user a way to ask for a better answer when the cheap result feels off.
+- **Disagreement-triggered escalation.** Run two or more cheap tools in parallel and treat their disagreement as a synthetic confidence signal. Show the fast consensus or default winner right away so the user is not blocked, and call the LLM asynchronously under a short timeout to settle the disagreement; if the LLM fails or arrives too late, the cheap result stays.
+
+On either signal, call the LLM with the original input and, where it helps, the cheap tools' outputs or the user's feedback, so the escalation refines rather than restarts. The LLM may answer a different question than the tool did, such as explaining a result rather than replacing it.
 
 <figure class="img">
-  <a href="/images/escalate-to-the-llm-diagram.svg"><img src="/images/escalate-to-the-llm-diagram.svg" alt="The cheap tool serves the common case. The LLM runs only when the user asks for a better result."></a>
-  <figcaption>The cheap tool serves the common case. The LLM runs only when the user asks for a better result.</figcaption>
+  <a href="/images/escalate-to-the-llm-diagram.svg"><img src="/images/escalate-to-the-llm-diagram.svg" alt="The cheap tool serves the common case. The LLM runs only on a signal of doubt: when the user asks for a better result, or when multiple cheap tools disagree."></a>
+  <figcaption>The cheap tool serves the common case. The LLM runs only on a signal of doubt: when the user asks for a better result, or when multiple cheap tools disagree.</figcaption>
 </figure>
 
 ## Solution in Zeeguu
 
-When the reader is not convinced by a translation, they tap *Explain* in the translation menu, and an LLM explains what the word means in this sentence, at the reader's level. The explanation works as a check: the reader can judge the translation instead of having to take it on trust.
+Zeeguu uses both signals:
+
+- **User-triggered (*Explain*).** When the reader is not convinced by a translation, they tap *Explain* in the translation menu, and an LLM explains what the word means in this sentence, at the reader's level. The explanation works as a check: the reader can judge the translation instead of having to take it on trust.
 
 <figure class="img" style="max-width:35%">
   <a href="/images/escalate-to-the-llm-explain.png"><img src="/images/escalate-to-the-llm-explain.png" alt="In Zeeguu, the inline [translation](../zeeguu/#translation) is the primary path; when the reader wants more, they escalate to an LLM on demand via the &quot;Explain&quot; option."></a>
   <figcaption>In Zeeguu, the inline [translation](../zeeguu/#translation) is the primary path; when the reader wants more, they escalate to an LLM on demand via the &quot;Explain&quot; option.</figcaption>
 </figure>
 
-*Explain* does not send the LLM the translation the reader was shown, because that translation misled it. For the Danish *narrøv* translated as "foolish ass", the model reasoned backwards from that translation and split the word into *nar* + *øv* ("donkey") rather than *nar* + *røv*. With the translation in the prompt, 0 of 3 runs were correct; with only the word and its sentence, 3 of 3.[^esc-explain] Whether the cheap tool's output helps the escalation or misleads it has to be measured.
+*Explain* does not send the LLM the translation the reader was shown, because that translation misled it. For the Danish *narrøv* translated as "foolish ass", the model reasoned backwards from that translation and split the word into *nar* + *øv* (which it took for "donkey") rather than *nar* + *røv* ("fool" + "ass"). With the translation in the prompt, 0 of 3 runs were correct; with only the word and its sentence, 3 of 3.[^esc-explain]
+
+- **Disagreement-triggered (provider voting).** Zeeguu also synthesizes a confidence signal from its three translation providers (Google, Azure, and DeepL). When they run in parallel and either fail to reach a majority or DeepL dissents from the other two, the lookup flags a disagreement. The reader still sees the vote winner immediately; for developer accounts while the feature is observed before wider rollout, the client asynchronously sends the sentence and the competing translations to an LLM with a four-second timeout and no retries.[^esc-disagree] If the LLM answers in time, it replaces the inline translation; otherwise the fast vote winner stays. Unlike *Explain*, where a single translation misled the model, passing the competing candidates here gives the LLM the ambiguity it needs to settle. Whether the cheap tools' outputs help an escalation or mislead it has to be measured.
 
 [^esc-explain]: [`explain_selection`](https://github.com/zeeguu/api/blob/c853d767/zeeguu/core/llm_services/llm_service.py#L139) and the measurements in [`prompts/word_explanation.py`](https://github.com/zeeguu/api/blob/c853d767/zeeguu/core/llm_services/prompts/word_explanation.py), in the `zeeguu/api` repository.
+[^esc-disagree]: `resolve_translation_disagreement` in `zeeguu/core/llm_services/translation_disagreement_resolver.py`, disagreement voting in `zeeguu/core/translation_services/translator.py`, and the `resolve_disagreements` toggle in `zeeguu/core/user_feature_toggles.py`, in the `zeeguu/api` repository.
 
 ## Consequences
 
 ### Benefits
 
-- **Cheap in the common case.** The LLM runs only when a user asks, so most requests never incur its cost or latency.
+- **Cheap in the common case.** The LLM runs only on the minority of requests that trigger a doubt signal, so most requests never incur its cost or latency.
 
 ### Liabilities
 
-- **The user carries the routing.** They must notice the option and use it, and it takes space in the interface. Requiring the user to ask is a real interface cost, but the pattern accepts it because nothing else can reliably tell a poor result from a good one.
-- **The better answer comes later.** The LLM starts only when the user asks, so its answer takes a full LLM call to arrive. The user is not left empty-handed meanwhile: they already have the cheap result.
+- **The escalation signal is imperfect.** With user-triggered escalation, the user carries the routing: they must notice the option and use it, and it takes space in the interface. With disagreement-triggered escalation, querying multiple cheap tools adds work on every request, and unanimous providers can still all be wrong together.
+- **The better answer comes later.** The LLM starts only after the signal fires, so its answer takes a full LLM call to arrive. The user is not left empty-handed meanwhile: they already have the cheap result. When escalation runs asynchronously, a short timeout is needed so a late answer does not swap text after the user has moved on.
 
 ## Known Uses
 
@@ -68,8 +78,9 @@ When the reader is not convinced by a translation, they tap *Explain* in the tra
 
 ## Related Patterns
 
-- **Model cascade.** In ML serving, a model cascade has the same shape, cheap tier first and expensive tier on demand, but escalates automatically when the cheap model's own confidence is low. **[FrugalGPT](https://arxiv.org/abs/2305.05176)** (Chen, Zaharia & Zou, 2023) escalates when a scorer rejects the cheap answer, and **[RouteLLM](https://arxiv.org/abs/2406.18665)** (Ong et al., 2024) trains a router that sends only the hard queries to the strong model. The difference is who decides: a score, or the user. Where the cheap tool gives a usable score, a cascade can decide without asking, and the two can be combined.
+- **Model cascade.** In ML serving, a model cascade has the same shape, cheap tier first and expensive tier on demand, but escalates automatically when the cheap model's own confidence is low. **[FrugalGPT](https://arxiv.org/abs/2305.05176)** (Chen, Zaharia & Zou, 2023) escalates when a scorer rejects the cheap answer, and **[RouteLLM](https://arxiv.org/abs/2406.18665)** (Ong et al., 2024) trains a router that sends only the hard queries to the strong model. The difference is where the confidence signal comes from: the cheap model's own score or a trained router, versus an external signal such as user doubt or disagreement across cheap tools. Where the cheap tool gives a usable score, a cascade can decide without either, and the approaches can be combined.
 - **Routing.** When the hard cases can be recognized before the cheap tool runs, send them straight to the LLM. Zeeguu does this for [multi-word expressions](../zeeguu/#multi-word-expressions) whose parts are separated in the sentence, as *call* and *back* are in *I'll call you back*: a translation API would get a fragment without its context, so the whole sentence goes to the LLM and the API is never called.[^esc-mwe]
+- ***Rent, Then Build.*** That lifecycle often ends here: a system starts on the LLM, builds a cheaper replacement for the common case, and keeps the LLM as the escalation path.
 
 [^esc-mwe]: [`translate_separated_mwe`](https://github.com/zeeguu/api/blob/c853d767/zeeguu/core/llm_services/mwe_translation_service.py#L114) in the `zeeguu/api` repository.
 

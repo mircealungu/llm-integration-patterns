@@ -20,7 +20,7 @@ Based on this evolving learner model, Zeeguu **generates interactive vocabulary 
 
 In essence, Zeeguu unifies reading, translation, learner modeling, and practice into a coherent pipeline, with the learner's own reading interests as the primary driver.
 
-Zeeguu also supports teacher accounts: a teacher can assign texts to a class and follow each student's reading and exercises. Because a teacher's judgment is more authoritative than an individual learner's, their corrections act as a higher-trust signal in the learner model. 
+Zeeguu also supports teacher accounts: a teacher can assign texts to a class and follow each student's reading and exercises. Because a teacher's judgment is more authoritative than an individual learner's, their reports and corrections act as a higher-trust signal across the platform. 
 
 ## The Pieces
 
@@ -53,19 +53,19 @@ A *meaning* is a word paired with one particular translation of it. A meaning is
 
 ### Translation
 
-While reading, a learner gets an instant contextual translation that is generated with the help of multiple parallel translation APIs. If they all agree, the translation is inserted above the word. Opening the translation menu offers alternative translations along with an "Explain" option that escalates to an LLM to explain what the word means in that sentence. This is one extra, more expensive step, offered on demand when the translation alone is not convincing. 
+While reading, a learner gets an instant contextual translation that is generated with the help of multiple parallel translation APIs. The winning translation is inserted above the word (and if the providers disagree, the disagreement is flagged). Opening the translation menu offers alternative translations along with an "Explain" option that escalates to an LLM to explain what the word means in that sentence. This is one extra, more expensive step, offered on demand when the translation alone is not convincing. 
 
 ### Audio Lessons
 
-Zeeguu generates personalized audio lessons: an LLM writes a short script built around the words a learner is studying, and text-to-speech synthesizes the audio. Both steps are slow and costly, so lessons are pre-computed for recently active learners. Once a learner chooses a topic (such as European history) or a situation (such as talking to an elderly neighbor on the stairway), a new lesson is generated each day, conditional on the learner having listened to the previous day's lesson. 
+Zeeguu generates personalized audio lessons: an LLM writes short scripts (either one-word segments built around the words a learner is studying or dialogues on a chosen topic), and text-to-speech synthesizes the audio. Both steps are slow and costly, so lessons are precomputed for recently active learners. Once a learner chooses a topic (such as European history) or a situation (such as talking to an elderly neighbor on the stairway), a new lesson is generated each day, conditional on the learner having listened to the previous day's lesson. 
 
 ### Vocabulary Exercises
 
-Exercises are built from the words a learner has looked up. They use example sentences drawn from the learner's own reading where possible, and LLM-generated, then LLM-validated, sentences otherwise. Original context is used only where possible, because not all contexts in which a learner encountered a word suit an exercise: some are too long, others do not make sense outside their original context.
+Exercises are built from the words a learner has looked up. They use example sentences drawn from the learner's own reading where possible, and LLM-generated, then LLM-validated, sentences otherwise. Original context is used only where possible, because not all contexts in which a learner encountered a word suit an exercise: some are too long, and others do not make sense outside their original context (such as a sentence like "That changed everything" whose pronoun refers back to an earlier paragraph).
 
 ## Reach
 
-Zeeguu currently serves over 300 monthly active users across 11 languages (Danish, Dutch, English, French, German, Greek, Italian, Portuguese, Romanian, Spanish, and Swedish), with peaks exceeding 400 during the academic year[^1]. It is publicly available to try: the web app is at [zeeguu.org](https://zeeguu.org) with the invite code `zeeguu-beta`, and the mobile apps can be downloaded from the iOS and Android app stores.
+Zeeguu currently serves over 300 monthly active users across 11 languages (Danish, Dutch, English, French, German, Greek, Italian, Portuguese, Romanian, Spanish, and Swedish), with peaks exceeding 400 during the academic year.[^1] It is publicly available to try: the web app is at [zeeguu.org](https://zeeguu.org) with the invite code `zeeguu-beta`, and the mobile apps can be downloaded from the iOS and Android app stores.
 
 [^1]: Monthly active users are defined as users with any learning activity (exercises, reading, browsing, audio lessons, or translations) in a given month. Live statistics are available at: https://api.zeeguu.org/stats/monthly_active_users
 

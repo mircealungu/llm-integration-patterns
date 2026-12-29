@@ -39,14 +39,17 @@ The prediction usually comes from one of three places:
 
 Zeeguu uses the first two sources:
 
-- **Schedule: validated translations.** A regular cron job finds the words each learner is due to study next and validates them with an LLM, so when the exercise module asks for new words, the vetted ones are ready straight away. If none are precomputed yet (the learner translated a few words and jumped straight into exercises), the validation runs on demand.
-- **Habit: audio lessons.** A nightly job generates the next lessons for recently active learners, starting with those who practiced most recently, on the assumption that someone who has been studying will be back for the next one. When they return, the lesson is already waiting. Only a learner who switches to a new topic waits, while that day's first lesson on it is generated on demand.
+- **Schedule: validated translations.** A regular cron job finds the words each learner is due to study next and validates them with an LLM, so when the exercise module asks for new words, the vetted ones are ready straight away. If none are precomputed yet (the learner translated a few words and jumped straight into exercises), the validation runs on demand.[^ap-val]
+- **Habit: audio lessons.** A nightly job generates the next lessons for recently active learners, starting with those who practiced most recently, on the assumption that someone who has been studying will be back for the next one. When they return, the lesson is already waiting. Only a learner who switches to a new topic waits, while that day's first lesson on it is generated on demand.[^ap-audio]
+
+[^ap-val]: `tools/validate_scheduled_meanings.py` (nightly cron job) and `UserWordValidationService.validate_and_fix` in `zeeguu/core/llm_services/validation_service.py` (on-demand fallback), in the `zeeguu/api` repository.
+[^ap-audio]: `tools/generate_daily_audio_lessons.py` and `tools/precompute_upcoming_meaning_lessons.py` (nightly cron jobs), in the `zeeguu/api` repository.
 
 ## Consequences
 
 ### Benefits
 
-- **No wait for the model.** The LLM's cost and its seconds of latency are paid off the user's path; when the user acts, a predicted result is already there.
+- **No wait for the model.** The LLM's seconds of latency are paid off the user's path; when the user acts, a predicted result is already there.
 
 ### Liabilities
 

@@ -32,7 +32,10 @@ The state records how far an item has been checked, not that it is right. A conf
 
 Each stored simplified article version carries a `broken` flag, together with the reason it was set.[^cvt-broken] Most versions in the wrong language are never stored: a language check runs when a version is written, and asks the LLM to write it again (*Reject and Reprompt*). Two things set the flag. A script that checks the stored versions marks those that slipped through in the wrong language, and readers can report a version: two reports mark it broken, and so does a single report from a teacher, whose judgment the system trusts more. A broken version is no longer offered, and the next reader who asks for that level gets a newly generated one. This is the simplest form of the pattern: a single flag that only takes trust away, while versions nobody has checked are served by default.
 
+A second instance guards generated example sentences: when the semantic check in *LLM-Checking-LLM* rejects a generated sentence, Zeeguu records it in `example_sentence_misfit` and filters those rows out whenever exercises pick sentences.[^cvt-misfit]
+
 [^cvt-broken]: `Article.broken`, `UserArticleBrokenReport`, `available_simplified_versions`, `generate_in_language`, and `tools/audit_stored_article_languages.py` in the `zeeguu/api` repository.
+[^cvt-misfit]: `ExampleSentenceMisfit` in `zeeguu/core/model/example_sentence_misfit.py`, populated by `validation_service.py` and filtered by `zeeguu/core/exercises/example_contexts.py`, in the `zeeguu/api` repository.
 
 ## Consequences
 

@@ -42,7 +42,9 @@ A failed check still needs a policy, and the pattern does not fix one: drop the 
 
 ## Solution in Zeeguu
 
-Before a generated sentence is used in an exercise, a second LLM call asks one narrow question: does this translation fit the word in this sentence? The check receives the word, the translation and the sentence, and works through a few steps that all serve that question: is the sentence grammatical, does the translation read correctly in place of the word and in the form the sentence needs, and is it the meaning of the word itself rather than of a larger expression around it. *Selv om det regner…* fails at the last step. A sentence that fails is dropped, and the exercise uses other sentences when they are available. The check catches errors the generator made because answering whether one translation fits one sentence is far narrower than writing a good sentence from scratch.
+Before a generated sentence is used in an exercise, a second LLM call asks one narrow question: does this translation fit the word in this sentence? The check receives the word, the translation and the sentence, and works through a few steps that all serve that question: is the sentence grammatical, does the translation read correctly in place of the word and in the form the sentence needs, and is it the meaning of the word itself rather than of a larger expression around it. *Selv om det regner…* fails at the last step. A sentence that fails is dropped, and the exercise uses other sentences when they are available.[^check-example] The check catches errors the generator made because answering whether one translation fits one sentence is far narrower than writing a good sentence from scratch.
+
+[^check-example]: `UserWordValidationService.validate_and_fix` and `_try_another_sentence` in `zeeguu/core/llm_services/validation_service.py`, recording failed examples in `ExampleSentenceMisfit` (`zeeguu/core/model/example_sentence_misfit.py`), in the `zeeguu/api` repository.
 
 ## Consequences
 
@@ -62,7 +64,7 @@ A check that works may still cost more than it saves. Zeeguu ran a second call o
 ## Known Uses
 
 - *Documented in the literature.* **[LLM-as-a-judge](https://arxiv.org/abs/2306.05685)** (Zheng et al., NeurIPS 2023) uses a separate strong LLM to score another model's open-ended outputs, now a standard evaluation technique.
-- **[Self-Refine](https://arxiv.org/abs/2303.17651)** (Madaan et al., NeurIPS 2023) has the model critique and refine *its own* output in a separate pass: a same-model variant of the idea, where this pattern instead uses a differently-prompted call.
+- **[Self-Refine](https://arxiv.org/abs/2303.17651)** (Madaan et al., NeurIPS 2023) uses the same model with separate feedback and refinement prompts to critique and revise its own output, pairing this pattern's separate verification prompt with a refinement loop (*Reject and Reprompt*).
 - **[G-Eval](https://arxiv.org/abs/2303.16634)** (Liu et al., 2023), shipped in eval frameworks such as **[DeepEval](https://deepeval.com/docs/metrics-llm-evals)**, uses a separate chain-of-thought (step-by-step reasoning) judge call to grade generated output.
 
 ## Related Patterns

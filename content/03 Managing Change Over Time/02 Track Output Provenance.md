@@ -36,14 +36,14 @@ Give each prompt a version name, and a new one whenever its text changes. A vers
 
 ## Solution in Zeeguu
 
-Zeeguu keeps a table of generators, each a model name and a prompt version. Example sentences, simplified articles and audio lessons all point at it.[^prov-entity] A single query found every sentence written by `v3`. Those that no learner was using were deleted, and new ones come from `v4` when a learner next needs them. Those in use stayed.
+Zeeguu keeps a table of generators, each a model name and a prompt version. Example sentences, article preview summaries, and audio lessons all point at it with both model and prompt version.[^prov-entity] A single query found every sentence written by `v3`. Those that no learner was using were deleted, and new ones come from `v4` when a learner next needs them. Those in use stayed.
 
 ![[llm-output-provenance-diagram.svg]]
 *Provenance as Zeeguu stores it. Each example sentence keeps its own timestamp and points at a shared `ai_generator` row naming the model and prompt version that produced it. The sentence from prompt `v3` (red) is found by a query on that table.*
 
 Here the date alone would have worked too, because `v4` replaced `v3` on a single day. In general it is not enough. For more than a year, `v3` sentences were written by DeepSeek and by Claude at the same time, and the *Rabatten* sentence came from DeepSeek. Only the stamp tells them apart.
 
-Not every artifact is stamped this well. Simplified articles record the model but not the prompt version, so a change to the simplification prompt cannot be traced in the stored articles.
+Not every artifact is stamped this well. Full simplified article bodies record the model but not the prompt version, so a change to the simplification prompt cannot be traced in those stored articles.
 
 [^prov-entity]: `AIGenerator` (`model_name`, `prompt_version`) in `zeeguu/core/model/ai_generator.py`, and the tables that reference it, in the `zeeguu/api` repository.
 [^prov-v4]: The `v4` prompt: `zeeguu/core/llm_services/prompts/example_generation.py`, commit `b8bd9eb0`, in the `zeeguu/api` repository.
@@ -60,7 +60,7 @@ Not every artifact is stamped this well. Simplified articles record the model bu
 
 ## War Story: The Nine Hundred Lessons
 
-The audio lessons were not always stamped. Each lesson teaches one word. A teacher voice asks the learner to say something in German:
+The audio lessons were not always stamped. Each word lesson teaches one word. A teacher voice asks the learner to say something in German:
 
 ```text
 Teacher: How would you say you need at least ten minutes? [5 seconds]
