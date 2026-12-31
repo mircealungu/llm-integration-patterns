@@ -1,0 +1,61 @@
+\documentclass[tikz,border=4pt]{standalone}
+\input{style}
+% Minimalist chronological introduction of the 10 catalog patterns in zeeguu/api
+% (first commit per pattern, Jul 2025 -- Nov 2026), grouped by theme.
+\definecolor{navy}{HTML}{1E3A8A}
+\begin{document}
+\begin{tikzpicture}[
+  eff/.style={fill=okc, draw=okc},
+  tru/.style={fill=hlc, draw=hlc},
+  chg/.style={fill=navy, draw=navy},
+  dot/.style={circle, inner sep=2.0pt, line width=0.8pt},
+  lane/.style={font=\footnotesize\bfseries, anchor=east},
+]
+
+% --- time axis: 0.58 cm per month from Jul 2025 (x=0) to Nov 2026 (x=9.28)
+\def\mstep{0.58}
+\def\xend{9.28}
+\def\yA{1.40}
+\def\yB{0.80}
+\def\yC{0.20}
+\def\yAxis{-0.35}
+
+% Subtle vertical gridlines every 2 months
+\foreach \m/\lab in {0/Jul '25, 2/Sep, 4/Nov, 6/Jan '26, 8/Mar, 10/May, 12/Jul, 14/Sep, 16/Nov '26} {
+  \pgfmathsetmacro{\xx}{\m*\mstep}
+  \draw[ink!10, line width=0.4pt] (\xx, \yAxis) -- (\xx, \yA+0.28);
+  \draw[ink!45, line width=0.5pt] (\xx, \yAxis) -- (\xx, \yAxis-0.11);
+  \node[lbl, anchor=north] at (\xx, \yAxis-0.13) {\lab};
+}
+
+% Subtle horizontal lane tracks
+\draw[okc!28, line width=0.8pt]  (0,\yA) -- (\xend,\yA);
+\draw[hlc!28, line width=0.8pt]  (0,\yB) -- (\xend,\yB);
+\draw[navy!28, line width=0.8pt] (0,\yC) -- (\xend,\yC);
+
+% Bottom axis line
+\draw[ink!55, line width=0.6pt, -{Stealth[length=1.8mm]}] (-0.15,\yAxis) -- (\xend+0.25,\yAxis);
+
+% Lane titles (single line each, crisp)
+\node[lane, text=okc]  at (-0.30,\yA) {Using the LLM Efficiently};
+\node[lane, text=hlc]  at (-0.30,\yB) {Trusting LLM Output};
+\node[lane, text=navy] at (-0.30,\yC) {Managing Change Over Time};
+
+% --- Lane 1: Using the LLM Efficiently (Jul 8 '25, Jul 23 '25, May 22 '26)
+\node[dot, eff] at (0.15,\yA) {};
+\node[dot, eff] at (0.43,\yA) {};
+\node[dot, eff] at (6.21,\yA) {};
+
+% --- Lane 2: Trusting LLM Output (Aug 20 '25, Oct 6 '25, Dec 9 '25, Aug 17 '26)
+\node[dot, tru] at (0.96,\yB) {};
+\node[dot, tru] at (1.85,\yB) {};
+\node[dot, tru] at (3.07,\yB) {};
+\node[dot, tru] at (7.86,\yB) {};
+
+% --- Lane 3: Managing Change Over Time (Jul 31 '25, Oct 17 '25, Oct 19 '26)
+\node[dot, chg] at (0.58,\yC) {};
+\node[dot, chg] at (2.06,\yC) {};
+\node[dot, chg] at (9.05,\yC) {};
+
+\end{tikzpicture}
+\end{document}

@@ -292,17 +292,28 @@ def pattern_slug(path):
 
 def assemble():
     parts = []
+    pattern_map_sec = None
     for kind, rel, title in MANIFEST:
         full = os.path.join(SRC, rel)
         if kind == "intro":
             t = process_file(full)
             t = re.sub(r"^#\s+.*$", "", t, count=1, flags=re.M)   # drop H1 title
             t = t.replace("### The Idea", "# Introduction")
-            # The intro's other H3s are its subsections (1.1, ...), not 1.0.1.
+            # Move "How the Patterns Fit Together" out of Introduction so the
+            # PDF order is Introduction -> Methodology -> Zeeguu -> Pattern Map -> Catalog,
+            # introducing the catalog visually right before the first theme.
+            marker = "### How the Patterns Fit Together"
+            if marker in t:
+                t, rest = t.split(marker, 1)
+                pattern_map_sec = "# How the Patterns Fit Together" + rest
+            # Any remaining H3s in Intro become subsections (1.1, ...).
             t = re.sub(r"^###\s", "## ", t, flags=re.M)
             parts.append(t.strip())
         elif kind == "prose":
             parts.append(process_file(full))
+            if rel == "00a Case Study - Zeeguu.md" and pattern_map_sec is not None:
+                parts.append(pattern_map_sec.strip())
+                pattern_map_sec = None
         elif kind == "category":
             files = sorted(glob.glob(os.path.join(full, "*.md")))
             # Emit the theme heading as raw LaTeX so it can be set apart from the
@@ -452,6 +463,21 @@ def main_tex():
 \providecommand{{\pandocbounded}}[1]{{#1}}
 \graphicspath{{{{images/}}}}
 \definecolor{{themecolor}}{{RGB}}{{31,73,125}}
+\definecolor{{benefitcolor}}{{HTML}}{{2E7D32}}
+\definecolor{{liabilitycolor}}{{HTML}}{{DF6F0A}}
+\DeclareRobustCommand{{\benefitmark}}{{\tikz[baseline=-0.65ex]{{
+  \node[fill=benefitcolor!14, rounded corners=2.2pt,
+        minimum size=2.9mm, inner sep=0pt] (b) {{}};
+  \draw[benefitcolor, line width=0.85pt, line cap=round]
+    ([xshift=-0.72mm]b.center) -- ([xshift=0.72mm]b.center)
+    ([yshift=-0.72mm]b.center) -- ([yshift=0.72mm]b.center);
+}}}}
+\DeclareRobustCommand{{\liabilitymark}}{{\tikz[baseline=-0.65ex]{{
+  \node[fill=liabilitycolor!14, rounded corners=2.2pt,
+        minimum size=2.9mm, inner sep=0pt] (b) {{}};
+  \draw[liabilitycolor, line width=0.85pt, line cap=round]
+    ([xshift=-0.72mm]b.center) -- ([xshift=0.72mm]b.center);
+}}}}
 \usepackage{{tikz}}
 \usetikzlibrary{{calc}}
 % A link area of a given size, for the clickable labels laid over a figure
@@ -530,14 +556,20 @@ def main():
     # Keep pattern subsection headings (e.g. Consequences.) with what follows,
     # without redefining \subsubsection (which acmart forbids).
     tex = re.sub(r"(?m)^(?=\\subsubsection\{)", r"\\Needspace{5\\baselineskip}\n", tex)
-    # Break to the next line after every \subsubsection heading when prose
-    # follows directly (lists and \paragraph already start on a new line), so
-    # Context/Problem/Solution/War Story match Forces/Consequences/Known Uses.
-    tex = re.sub(
-        r"(?m)^(\\subsubsection\{[^}]*\}(?:\\label\{[^}]*\})?)\s*\n+(?!\\begin\{|\\paragraph\{|\\Needspace\{)",
-        r"\1\n\n\\mbox{}\\\\*[2pt]\n\\noindent ",
-        tex,
+    # Merge Benefits / Liabilities under Consequences into a single PLoP-style
+    # flat list with bold green (+) and warm orange (-) markers.
+    conseq_pat = re.compile(
+        r"\\paragraph\{Benefits\}(?:\\label\{[^}]*\})?\s*"
+        r"\\begin\{itemize\}\s*(?:\\tightlist\s*)?(.*?)\\end\{itemize\}\s*"
+        r"\\paragraph\{Liabilities\}(?:\\label\{[^}]*\})?\s*"
+        r"\\begin\{itemize\}\s*(?:\\tightlist\s*)?(.*?)\\end\{itemize\}",
+        re.S,
     )
+    def merge_consequences(m):
+        ben = re.sub(r"(?m)^\\item\b", r"\\item[\\benefitmark]", m.group(1).strip())
+        lia = re.sub(r"(?m)^\\item\b", r"\\item[\\liabilitymark]", m.group(2).strip())
+        return "\\begin{itemize}\n\\tightlist\n" + ben + "\n" + lia + "\n\\end{itemize}"
+    tex = conseq_pat.sub(merge_consequences, tex)
     open(body_tex, "w", encoding="utf-8").write(tex)
 
     open(os.path.join(OUT, "main.tex"), "w", encoding="utf-8").write(main_tex())

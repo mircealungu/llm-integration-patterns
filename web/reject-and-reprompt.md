@@ -14,7 +14,7 @@ permalink: /reject-and-reprompt/
 
 ## Context
 
-A check inspects each LLM output after it is generated: code, as in [Treat LLM Output as Untrusted Input](../treat-llm-output-as-untrusted-input/), or a second model, as in [LLM-Checking-LLM](../llm-checking-llm/). Code can fix some of the defects the check finds. The check rejects the rest, and the only way to a correct result is to generate the output again.
+A downstream check inspects each LLM output: either deterministic code ([Treat LLM Output as Untrusted Input](../treat-llm-output-as-untrusted-input/)) or a second model ([LLM-Checking-LLM](../llm-checking-llm/)). Code can fix some of the defects the check finds. The check rejects the rest, and the only way to a correct result is to generate the output again.
 
 ## Problem
 
@@ -45,17 +45,17 @@ That same month, five other lessons went wrong differently: the model did not wr
 ## Forces
 
 - **Every retry costs another call.** Each new attempt adds a generation and its latency, and an output that keeps failing can use up many calls. *(pushes toward giving up after the first rejection)*
-- **A plain retry fails the same way.** Asking again with the same prompt draws from the same distribution as the first attempt, so the second output is about as likely to fail. *(pushes toward changing the prompt for a second attempt)*
-- **Another attempt often succeeds.** Where the first output drifted on a single constraint, generating again with the failure named usually produces a valid result. *(pushes toward retrying)*
-- **Some rejected replies are valid refusals.** When the input itself is wrong or inappropriate, the model may decline rather than drift, and retrying pushes against a valid objection. *(pushes against blind retrying)*
+- **Repeating the same prompt often repeats the same error.** Asking again with an unchanged prompt draws from the same distribution as the first attempt, so the second output is about as likely to fail. *(pushes toward supplying new context before retrying)*
+- **Most single-constraint failures are recoverable.** When an output misses one constraint, the model is still capable of producing a valid result on another try. *(pushes toward retrying)*
+- **Some rejected replies are valid refusals.** When the input itself is wrong or inappropriate, the model may decline rather than drift, and retrying pushes against a valid objection. *(pushes toward stopping on refusal)*
 
 ## Solution
 
-Check each output after the LLM returns it. When the check rejects an output, regenerate it with a prompt that also says what was wrong, so the model knows what to avoid. The check can be cheap and need no LLM. The loop works the same with any check, including another LLM. 
+Check each output after the LLM returns it. When the check rejects an output, regenerate it with a prompt that also says what was wrong, so the model knows what to avoid. The check can be a cheap deterministic rule or another LLM; the retry loop works the same either way.
 
 Bound the number of attempts. If all attempts fail, log the failure and skip the item when the application can do without it, or surface the error otherwise.
 
-A refusal is different. It is a reply that is not an output at all: the model declines, or objects to the request, for example by pointing out a wrong input. It often comes back as text in place of the output, so the check must tell it apart from a bad output, for example by requiring a structure that a refusal lacks. Do not retry a refusal, not even with a note added to the prompt: the model will decline again, and it might be right to do so. Record it with the prompt version instead, so that the system does not ask again until someone changes the prompt, and so that a person can read why the model declined. 
+A refusal is different. It is a reply that is not a valid output at all: the model declines or objects to the request, such as by pointing out a bad input. Because a refusal arrives as text, the check must distinguish it from a flawed output (for example, by requiring structural markers that a refusal lacks). Do not retry a refusal, even with an added note: the model will decline again, and it may be right to do so. Record the refusal alongside the version of the prompt that triggered it ([Track Output Provenance](../track-output-provenance/)), so the system skips that input until the prompt changes and maintainers can read why the model declined (illustrated below).
 
 <figure class="img">
   <a href="/images/reject-and-reprompt-diagram.svg"><img src="/images/reject-and-reprompt-diagram.svg" alt="A check sits downstream of the LLM. The system does not repair a rejected output. It adds what was wrong to the prompt and generates again. After a bounded number of tries the system gives up. If the model refused, the system records it and skips that input until the prompt changes."></a>
@@ -64,15 +64,15 @@ A refusal is different. It is a reply that is not an output at all: the model de
 
 ## Solution in Zeeguu
 
-A language detector checks every generated audio lesson script. When it finds lines in the wrong language, the system generates the script again and adds a note to the prompt: *"Your previous attempt used the wrong language: [the lines in the wrong language]. Write it again. The Man, Woman and TeacherL2 lines MUST be in Spanish. The Teacher lines MUST be in English."* After three attempts the lesson fails for that night. Lessons are generated by a nightly job ([Anticipatory Precomputation](../anticipatory-precomputation/)), so a failed lesson is tried again on the next run.
+A language detector checks every generated audio lesson script. When it finds lines in the wrong language, the system appends a note to the prompt and generates the script again: *"Your previous attempt used the wrong language: [the lines in the wrong language]. Write it again. The Man, Woman and TeacherL2 lines MUST be in Spanish. The Teacher lines MUST be in English."* After three attempts the lesson fails for that night. Lessons are generated by a nightly job ([Anticipatory Precomputation](../anticipatory-precomputation/)), so a failed lesson is tried again on the next run.
 
-Each word lesson teaches one word. Once the language check passes, a second loop asks an LLM whether the lesson teaches its word correctly. If not, the system generates the script once more and adds the LLM findings to the prompt.[^rr-loops]
+For single-word lessons, once the language check passes, a second loop asks an LLM whether the script teaches its target word correctly. If not, the system appends the checker's findings to the prompt and regenerates the script.[^rr-loops]
 
-A refusal can arrive looking like output. Audio lesson scripts are free text, so a refusal is still valid text. The five lessons held a one-line refusal or a correction of the request instead of a dialogue. Text-to-speech had no dialogue lines to voice, so the lessons were silent. The check now requires lines in the voices that speak the language being learned (`Man`, `Woman` or `TeacherL2`), not only the teacher's. A reply without them is not a script. A dialogue in the wrong language still goes to the language loop.
+A refusal can arrive looking like output. Audio lesson scripts are free text, so a refusal is still valid text. The five lessons held a one-line refusal or a correction of the request instead of a dialogue. Text-to-speech had no dialogue lines to voice, so the lessons were silent. The check now requires lines in the target-language voices (`Man`, `Woman`, or `TeacherL2`), not only `Teacher` lines. A reply without them is not a script. A dialogue in the wrong language still goes to the language loop.
 
-In all five replies the model was right. Twice it pointed out that Zeeguu had supplied a wrong translation (*amenaza* means *threat*, not *hot*). Three times it declined words it was right to decline. Now a reply that is not a script ends the attempt. The system records it with the prompt version and generates no lesson for that word until the prompt changes or someone fixes the translation.[^rr-notascript]
+In all five replies the model was right. Twice it pointed out that Zeeguu had supplied a wrong translation (*amenaza* means *threat*, not *hot*). Three times it rightly declined inappropriate words. Now a reply that is not a script ends the attempt. The system records it with the prompt version and generates no lesson for that word until the prompt changes or someone fixes the translation.[^rr-notascript]
 
-The same wrong-language retry loop also wraps [article simplification](../zeeguu/#article-simplification) and assessment: a shared helper (`generate_in_language`) checks each generated field's language and retries once with a note naming the mismatched fields before raising.[^rr-lang]
+The same wrong-language retry loop also wraps [article simplification](../zeeguu/#article-simplification) and CEFR difficulty assessment: a shared helper (`generate_in_language`) checks each generated field's language and retries once with a note naming the mismatched fields before raising an exception.[^rr-lang]
 
 [^rr-loops]: `generate_script_in_languages` and `generate_lesson_script` in `zeeguu/core/audio_lessons/script_generator.py` in the `zeeguu/api` repository.
 [^rr-notascript]: `NotAScript` and `_is_a_script` in [`zeeguu/core/audio_lessons/script_generator.py`](https://github.com/zeeguu/api/blob/c853d767/zeeguu/core/audio_lessons/script_generator.py), added in commit `8f8743f`, and `AudioLessonRefusal`, in the `zeeguu/api` repository.
@@ -86,16 +86,18 @@ The same wrong-language retry loop also wraps [article simplification](../zeeguu
 
 ### Liabilities
 
-- **The loop hides how often the model fails.** Every rejection costs another call and its latency, which is why the attempts are bounded. But retries that succeed look like success, so a model or prompt change that makes first attempts fail more often shows up only as extra calls. Track how often first attempts are rejected, per task, not only the final failures.
+- **The loop hides how often the model fails.** Retries that succeed look like normal successes, so a model or prompt change that raises first-attempt failures shows up only as extra calls and added latency (which is why attempts must be bounded). Track first-attempt rejection rates per task, not only final failures.
 - **Refusals must be told apart from bad outputs.** A loop that retries a refusal pushes the model to produce what it declined to produce.
 
 ## War Story: The Retry That Argued With a Refusal
 
-The first fix for the silent lessons was a retry. When a reply came back as prose instead of a dialogue, the system asked again and added to the prompt: "*Do not explain, apologize, or comment on the request. Reply with the script only.*" The note treated a refusal as a formatting slip and tried to force the model past it. One of the words was related to child abuse, and the retry pressed the model to write the lesson it had declined. The model refused again, and it was right to. The current system respects the refusal and records it, so that the maintainers can see why the model declined.
+The first fix for the silent lessons was a retry. When a reply came back as prose instead of a dialogue, the system appended a note to the prompt and asked again: "*Do not explain, apologize, or comment on the request. Reply with the script only.*" The note treated a refusal as a formatting slip and tried to force the model past it. One of the words was related to child abuse, and the retry pressed the model to write the lesson it had declined. The model refused again, and it was right to. The current system respects the refusal and records it, so that the maintainers can see why the model declined.
 
 ## Known Uses
 
-- **[Instructor](https://python.useinstructor.com/)** feeds the Pydantic validation error back into the prompt and asks the model again. This is the same loop, with a schema validator as the check.
+- **[G-Research](https://www.gresearch.com/news/building-a-code-review-tool-the-llm-patterns-that-actually-work/)**'s code-review tool sends structurally invalid output back to the model for one repair pass before discarding it.
+- **[Self-Refine](https://arxiv.org/abs/2303.17651)** (Madaan et al., NeurIPS 2023) feeds structured critique from a separate verification prompt back into a refinement loop.
+- *Libraries.* **[Instructor](https://python.useinstructor.com/)** packages this loop with a Pydantic schema validator, feeding validation errors back into the prompt on retry.
 
 ## Related Patterns
 

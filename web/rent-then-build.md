@@ -18,15 +18,15 @@ A feature needs a task done on every item that flows through the system, such as
 
 ## Problem
 
-How can a feature ship and start earning its keep before the cheaper, dedicated version that will eventually run it has been built?
+How can a feature ship and start earning its keep before the cheaper, dedicated component that will eventually run it has been built?
 
 ## Problem in Zeeguu
 
-Zeeguu recommends news articles at the learner's level, so every article it crawls needs a level, from A1 (beginner) to C2 (near native). That is tens of thousands of articles a month, in more than ten languages. No collection of articles labeled with their level existed for most of these languages. The readability formula Zeeguu used before, which counts words and syllables per sentence, could not tell the levels apart. An LLM could estimate the level of an article, but at the price of a call, and several seconds, per article.
+Zeeguu recommends news articles matched to each learner's proficiency, so every crawled article needs a [CEFR level](../zeeguu/#cefr-levels), from A1 (beginner) to C2 (mastery). That is tens of thousands of articles a month, across more than ten languages. No collection of labeled articles existed for most of these languages. The readability formula Zeeguu used before, which counts words and syllables per sentence, could not tell the levels apart. An LLM could estimate that level, but at the cost of an API call and several seconds per article.
 
 ## Forces
 
-- **Shipping now gets the feature, and its usage, immediately.** A general-purpose LLM can do the task the day it is needed, before any replacement exists. *(pushes toward renting)*
+- **Shipping now delivers the feature and real usage immediately.** A general-purpose LLM can do the task the day it is needed, before any dedicated replacement exists. *(pushes toward shipping on the LLM immediately)*
 - **Running the LLM indefinitely is costly and cedes control.** The feature keeps paying per call, and a core capability depends on a vendor who can change prices or retire models on their own schedule. *(pushes toward building a replacement)*
 - **The replacement cannot be built yet.** A dedicated model needs training data that does not exist at the outset, and deterministic rules are hard to specify before real outputs show which parts of the task are mechanical. *(pushes toward relying on the LLM for now)*
 
@@ -34,9 +34,9 @@ Zeeguu recommends news articles at the learner's level, so every article it craw
 
 Use the LLM to perform the task in production while building a more efficient replacement. The LLM's general capability is *rented*: paid per call, costly, but available immediately. A cheaper replacement is *built* to take the task over later. The rented LLM is good enough for users and for early feedback, but it is meant to be temporary.
 
-Switch once the replacement agrees well enough with the LLM. Measure the agreement on the kind of inputs the replacement will judge in production, not only on those it was trained from. The replacement does not have to be a trained model: once running the LLM in production reveals which parts of a task follow fixed rules, those parts can move into deterministic code piece by piece, leaving the LLM with only what still needs judgment.
+Switch once the replacement agrees well enough with the LLM. Measure agreement on the kind of inputs the replacement will judge in production, not only on its training set. The replacement does not have to be a trained model. Once production use reveals which parts of a task follow fixed rules, those parts can move into deterministic code piece by piece, leaving the LLM with only what still needs judgment.
 
-**Bootstrapping variant:** in the strongest form, the LLM *generates the training data for its own replacement*. Every answer it gives in production is a labeled example, so running the LLM also produces what the replacement is trained on.
+**Bootstrapping variant:** in the strongest form, the LLM *generates the training data for its own replacement*. Every answer it gives in production is a labeled example, so running the LLM also produces what the replacement is trained on (illustrated below).
 
 <figure class="img">
   <a href="/images/rent-then-build-diagram.svg"><img src="/images/rent-then-build-diagram.svg" alt="Now, a rented LLM serves the feature, paid per call. Later, a cheaper dedicated model owned by the system takes the task over. In the bootstrapping variant drawn here, the LLM&#x27;s answers become the training data for the model that replaces it."></a>
@@ -47,8 +47,8 @@ Switch once the replacement agrees well enough with the LLM. Measure the agreeme
 
 Zeeguu uses both forms of replacement: a trained model where labeled data accumulated, and deterministic code where production experience separated fixed structure from language judgment.
 
-- **Trained classifier (CEFR difficulty).** From the start, an LLM estimated the level of every crawled article, and Zeeguu stored the level with the article. By October 2025 these stored levels were enough to train a replacement. Zeeguu trained one small classifier per language (a random forest), on twelve features of the text that are cheap to compute, such as sentence length, word length and how varied the vocabulary is.[^rtb-ml] The classifier answers in milliseconds and costs nothing per call, making it the right tool where the level is needed in real time: when a teacher edits a text for a class, Zeeguu updates the text's level as the teacher types, whereas an LLM call would take seconds for every change. The crawler, which has no one waiting, still asks the LLM.
-- **Deterministic code (audio-lesson structure).** At first the LLM wrote every [audio lesson](../zeeguu/#audio-lessons) script in full, including repetitions, pause durations, and which words from earlier lessons to review. Running those lessons in production showed which parts were mechanical structure and which needed language judgment. Zeeguu moved the mechanical parts into deterministic code: the model now emits short markers, and code expands repetitions, computes answer pauses from answer length and learner pace, and selects and inserts review items from prior lessons, keeping the LLM only for dialogue and explanations.[^rtb-audio]
+1. **Trained classifier (CEFR difficulty).** From the start, an LLM estimated the level of every crawled article, and Zeeguu stored the level with the article. By October 2025 these stored levels were enough to train a replacement. Zeeguu trained one small classifier per language (a random forest) on twelve cheap-to-compute text features, such as sentence length, word length, and vocabulary diversity.[^rtb-ml] The classifier answers in milliseconds at no per-call cost, making it practical where real-time feedback matters. When a teacher edits a text for a class, Zeeguu updates its level as they type, whereas an LLM call would take seconds after every edit. The crawler, which has no one waiting, still asks the LLM.
+2. **Deterministic code (audio-lesson structure).** At first the LLM wrote every [audio lesson](../zeeguu/#audio-lessons) script in full, including repetitions, pause durations, and which words from earlier lessons to review. Running those lessons in production showed which parts were mechanical structure and which needed language judgment. Zeeguu moved those mechanical parts into deterministic code, leaving the LLM to write only dialogue and explanations. The model now emits short markers; code expands repetitions, computes pause durations from expected response length and learner pace, and inserts review items from prior lessons.[^rtb-audio]
 
 [^rtb-ml]: `zeeguu/core/language/ml_cefr_classifier.py` and the evaluation in `zeeguu/core/language/EVALUATION_SUMMARY.md`, in the `zeeguu/api` repository.
 [^rtb-audio]: `expand.py`, `review.py`, and `time_to_answer.py` in `zeeguu/core/audio_lessons/lesson_script/` in the `zeeguu/api` repository.
@@ -62,7 +62,7 @@ Zeeguu uses both forms of replacement: a trained model where labeled data accumu
 ### Liabilities
 
 - **The replacement learns the LLM's mistakes.** A replacement trained on the LLM's labels is measured against those same labels. Its accuracy says how well it copies the LLM, not how often it is right.
-- **"Temporary" can stick.** Until the replacement takes over, the feature runs at LLM cost and latency.
+- **"Temporary" can stick.** Once a feature works on the LLM, teams often postpone or abandon building the replacement, leaving the feature permanently at LLM cost and latency.
 - **There are two systems to maintain.** Until the LLM is retired (or if it remains for other paths), the replacement has to be built, validated, and kept up to date alongside it.
 
 ## War Story: The Rent That Never Ended

@@ -7,23 +7,23 @@
 % fan-in
 \node[lbl, anchor=east] at (-0.2,0) {fan-in};
 \node[fixed, minimum width=22mm] (p1) at (1.1,0) {preamble};
-\node[cell, right=0pt of p1] (i1) {w\textsubscript{1}};
-\node[cell, right=0pt of i1] (i2) {w\textsubscript{2}};
-\node[cell, right=0pt of i2] (i3) {w\textsubscript{3}};
-\node[minillm, minimum width=14mm, ] (l1) at (5.9,0) {LLM};
-\node[cell, right=8mm of l1] (o1) {r\textsubscript{1}};
-\node[cell, right=0pt of o1] (o2) {r\textsubscript{2}};
-\node[cell, right=0pt of o2] (o3) {r\textsubscript{3}};
+\node[cell, right=0pt of p1] (i1) {i\textsubscript{1}};
+\node[cell, right=0pt of i1] (i2) {i\textsubscript{2}};
+\node[cell, right=0pt of i2] (i3) {i\textsubscript{3}};
+\node[minillm, minimum width=14mm] (l1) at (5.9,0) {LLM};
+\node[cell, right=8mm of l1] (o1) {o\textsubscript{1}};
+\node[cell, right=0pt of o1] (o2) {o\textsubscript{2}};
+\node[cell, right=0pt of o2] (o3) {o\textsubscript{3}};
 \draw[sarr] (i3) -- (l1); \draw[sarr] (l1) -- (o1);
 
 % fan-out
 \node[lbl, anchor=east] at (-0.2,-1.3) {fan-out};
 \node[fixed, minimum width=22mm] (p2) at (1.1,-1.3) {preamble};
-\node[cell, right=0pt of p2, minimum width=10mm] (a) {word};
-\node[minillm, minimum width=14mm, ] (l2) at (5.9,-1.3) {LLM};
-\node[cell, right=8mm of l2] (b1) {s\textsubscript{1}};
-\node[cell, right=0pt of b1] (b2) {s\textsubscript{2}};
-\node[cell, right=0pt of b2] (b3) {s\textsubscript{3}};
+\node[cell, right=0pt of p2, minimum width=12mm] (a) {input};
+\node[minillm, minimum width=14mm] (l2) at (5.9,-1.3) {LLM};
+\node[cell, right=8mm of l2] (b1) {o\textsubscript{1}};
+\node[cell, right=0pt of b1] (b2) {o\textsubscript{2}};
+\node[cell, right=0pt of b2] (b3) {o\textsubscript{3}};
 \draw[sarr] (a) -- (l2); \draw[sarr] (l2) -- (b1);
 
 \node[lbl, below=1mm of p2] {paid once per call};

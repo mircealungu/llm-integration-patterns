@@ -26,7 +26,7 @@ SRC = os.path.join(ROOT, "content")   # chapter sources (mirror of the vault)
 OUT = os.path.join(ROOT, "web")       # Jekyll site root; generated pages go here
 REPO = "mircealungu/llm-integration-patterns"
 SITE = "https://llm-patterns.mircealungu.com"
-TITLE = ("Architectural Patterns for Integrating LLMs "
+TITLE = ("Design Patterns for Integrating LLMs "
          "into User-Facing Applications")
 SUBTITLE = "Lessons from a language-learning platform"
 
