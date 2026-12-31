@@ -12,6 +12,8 @@ Several of these patterns echo established distributed-systems wisdom: batching 
 
 Some parts of these patterns will shrink as providers add features: enforced JSON schemas already reduce syntax-repair code in *Treat LLM Output as Untrusted Input*, and prompt caching eases part of *Prompt Amortization*. Still, the patterns themselves remain relevant for as long as the component on the other side of the call is slow, expensive, and non-deterministic. Those pressures come from the nature of the boundary, not from quirks of today's APIs; the same problems would arise even if a human sat behind the interface.
 
+Because these forces come from the LLM boundary itself, the same patterns also appear in agentic systems such as coding agents. Using a second model to review tool permissions or proposed commands is *LLM-Checking-LLM*; feeding a test or compiler error back into the next turn is *Reject and Reprompt*; and reserving a stronger model for harder steps echoes *Escalate to the LLM*. Other patterns in this catalog may become even more pressing as agent-generated artifacts accumulate: *Track Output Provenance*, for example, points directly to the emerging challenge of knowing which model, prompt, or agent session produced a piece of code or content when a defect surfaces months later.
+
 <!-- paper-skip -->
 
 ## Relationship to LLM Gateways

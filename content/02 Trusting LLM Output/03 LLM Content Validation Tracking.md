@@ -21,7 +21,7 @@ Zeeguu has an LLM [rewrite each article](../zeeguu/#article-simplification) it o
 
 ## Solution
 
-Maintain an explicit, queryable validation state for all LLM-generated content in the data model. Never let LLM-generated content silently become trusted data. Every query that reads this content filters on the states its use can tolerate. The validation state may be a simple flag, a counter of uses without complaint, a continuous confidence score updated as signals arrive, or several ordered levels (for example: rejected, alongside an ordered scale of unverified → auto-verified → accepted → confirmed).
+Maintain an explicit, queryable validation state for all LLM-generated content in the data model. Never let LLM-generated content silently become trusted data. Every query that reads this content filters on the states its use can tolerate. The validation state may be a simple flag, a counter of uses without complaint, a continuous confidence score updated as signals arrive, or several ordered levels (for example: rejected, alongside an ordered scale of unverified → auto-verified → accepted → confirmed). In the schema, this state can live either as columns on each generated table (avoiding joins on hot reads) or in a sparse side table keyed by artifact type and ID, creating a row only on the first signal (keeping updates, user reports, and auditing uniform without altering large content tables).
 
 The state records how far an item has been checked, not that it is right. A confirmed item can still be wrong, so a later signal must be able to lower its validation state (illustrated below).
 
@@ -30,12 +30,12 @@ The state records how far an item has been checked, not that it is right. A conf
 
 ## Solution in Zeeguu
 
-Each stored simplified article version carries a `broken` flag, together with the reason it was set.[^cvt-broken] Most versions in the wrong language are never stored: a language check runs when a version is written, and asks the LLM to write it again (*Reject and Reprompt*). Two mechanisms set the flag. First, an audit script scans stored versions and flags any that slipped through in the wrong language. Second, readers can report a bad version: two learner reports mark it broken, whereas a single report from a teacher does the same because a teacher's judgment carries higher trust. A broken version is no longer offered, and the next reader who asks for that level gets a newly generated one. This is the simplest form of the pattern: a single flag that only takes trust away, while versions nobody has checked are served by default.
+Zeeguu started with the simplest form of this pattern on simplified article versions: a `broken` flag together with the reason it was set.[^cvt-broken] Most versions in the wrong language were caught before storage by a language check that asked the LLM to write the version again (*Reject and Reprompt*). For versions already stored, an audit script flagged any that slipped through, and reader reports marked a version broken after two learner reports or a single teacher report (because a teacher's judgment carries higher trust). A broken version was no longer offered, and the next reader who asked for that level received a freshly generated one.
 
-A second instance guards generated example sentences: when the semantic check in *LLM-Checking-LLM* rejects a generated sentence, Zeeguu records it in `example_sentence_misfit` and filters those rows out whenever exercises pick sentences.[^cvt-misfit]
+That flag only took trust away and lived separately from other generated artifacts such as example sentences. Zeeguu later introduced a shared, sparse side table (`content_trust`) keyed by artifact type and ID so every kind of generated content uses the same trust pipeline without altering large content tables.[^cvt-trust] A row is created only on the first signal, so untouched items need no storage and default to `unverified`. Each row keeps both an ordered state (`unverified` → `auto_verified` → `accepted` → `confirmed`, alongside `rejected`) and an additive log-odds score updated by automated checks, distinct-user clean uses (reading or practicing an item without reporting it), teacher confirmations, and user reports. Teacher signals carry higher weight than learner signals, and each user counts once per signal type so a single learner practicing one sentence twenty times counts as one clean use. Exercises exclude rejected sentences and rank the remaining ones within the learner's level by trust score; to avoid starving newly generated sentences, 10% of picks put the least-practiced candidates first.
 
 [^cvt-broken]: `Article.broken`, `UserArticleBrokenReport`, `available_simplified_versions`, `generate_in_language`, and `tools/audit_stored_article_languages.py` in the `zeeguu/api` repository.
-[^cvt-misfit]: `ExampleSentenceMisfit` in `zeeguu/core/model/example_sentence_misfit.py`, populated by `validation_service.py` and filtered by `zeeguu/core/exercises/example_contexts.py`, in the `zeeguu/api` repository.
+[^cvt-trust]: `ContentTrust`, `ContentTrustUserSignal`, `UserContentBrokenReport`, `ContentTrustService` (`zeeguu/core/llm_services/content_trust_service.py`), and `examples_to_show_query` (`zeeguu/core/exercises/example_contexts.py`, `EXPLORATION_RATE = 0.1`) in the `zeeguu/api` repository.
 
 ## Consequences
 
@@ -45,7 +45,7 @@ A second instance guards generated example sentences: when the semantic check in
 
 ### Liabilities
 
-- **The data model carries extra state to maintain.** Every write must initialize the state, every check must update it, and every reader must filter on it. Any query that omits the filter will serve rejected output.
+- **The data model carries extra state to maintain and query.** Every check and signal must update the state, and every reader must filter on it (adding a join if the state lives in a side table). Any query that omits the filter will serve rejected output.
 
 ### Caveats
 
