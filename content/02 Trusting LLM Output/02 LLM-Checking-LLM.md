@@ -10,11 +10,13 @@ An LLM generates content that will be used or stored, and its output can be wron
 
 How can an unreliable generator's mistakes be caught, when a second generator would be just as unreliable?
 
-## Problem in Zeeguu
+## Problem in Zeeguu {#llm-check-problem}
 
-The vocabulary exercises show a word in a sentence, with the learner's translation above it. For each word a learner studies, an LLM writes example sentences at the learner's level from a prompt containing the word and its target translation (together, its [meaning](../zeeguu/#the-learner-model)). Even so, a generated sentence can use the word in a way the translation does not fit. For example, the Danish word *selv* can mean *even* (as in *selv børn kan det*, "even children can do it"). Asked for a sentence using *selv* with that translation, the generator wrote *Selv om det regner, går vi en tur* ("even though it's raining, we're going for a walk"). The sentence is natural and contains the word, but there *selv* is part of *selv om* (*even though*) and does not mean *even* on its own. The exercise shows *even* above it, and a learner who practices with that sentence learns the wrong meaning.
+Zeeguu's vocabulary exercises drill a word inside an example sentence paired with the translation the learner is studying. When the learner's own reading does not supply a suitable sentence, an LLM generates one at their level. Even so, a generated sentence can use the word in a sense that does not match the target translation.
 
-That sentence was generated in October 2025. A year later, it sits in the generation prompt as a counterexample alongside a rule forbidding use of the word inside a larger expression. Such sentences became rarer, but did not stop. Other errors slip through the same way: a sentence that is not grammatical, or one that needs another form of the translation (*means* where the translation says *mean*).
+For example, the Danish word *selv* can mean *even* (as in *selv børn kan det*, "even children can do it"). Asked for a sentence teaching that sense, the generator wrote *Selv om det regner, går vi en tur* ("even though it's raining, we're going for a walk"), where *selv* is part of *selv om* (*even though*) rather than *even* on its own.[^check-selv] Other subtle mistakes slip through the same way: an ungrammatical sentence, or one that requires another form of the translation (*means* where the target is *mean*).
+
+[^check-selv]: Generated in October 2025; a year later it sits in the generation prompt as a counterexample alongside a rule forbidding use of the word inside a larger expression.
 
 > [!draft]- Previous Problem in Zeeguu and Solution in Zeeguu (German *Bank*, the sweep script)
 > The vocabulary exercises need an example sentence for each word a learner studies, and an LLM writes them at the learner's level. That is an open-ended task: the sentence must sound natural, suit the level, and use the word. A generated sentence can still be wrong in one specific way: it may use the word in a *different* sense than the one being taught. For the German *Bank* (translated as *bank*), a generated sentence might use *Bank* in its other sense, *bench*. A learner who practices with that sentence learns the wrong meaning.
@@ -25,6 +27,7 @@ That sentence was generated in October 2025. A year later, it sits in the genera
 
 - **A second LLM call is also fallible, and it is not free.** Another call can still return wrong verdicts, while adding tokens and latency to every item. *(pushes toward relying on a single call)*
 - **Some checks are too general for a deterministic test.** No rule can tell whether a word is used in the intended sense: that takes understanding the sentence. *(pushes toward a model checking the output)*
+- **Human review does not scale to every generated output.** Having a person inspect every generated item is too slow and expensive for an application that produces content continuously. *(pushes toward automated verification)*
 
 ## Solution
 
@@ -38,11 +41,11 @@ This resolves the apparent paradox. A narrow question (*Is it grammatical?* or *
 ![[llm-checking-llm-diagram.svg]]
 *A second LLM call asks one narrow question about the output of the first. An output that passes is used; what happens to one that fails is a separate choice: drop it or regenerate it.*
 
-A failed check still needs a policy, which this pattern leaves open: drop the result, or regenerate it with *Reject and Reprompt*. Dropping is cheapest and fits where the item is expendable (as with Zeeguu's example sentences below). Regenerating with the reason the check gave, within a bounded number of attempts, is *Reject and Reprompt*, whose loop works with any checker, an LLM included.
+A failed check still needs a policy, which this pattern leaves open: drop the result, or regenerate it with *Reject and Reprompt*. Dropping is cheapest and fits where individual items are expendable. Regenerating with the reason the check gave, within a bounded number of attempts, is *Reject and Reprompt*, whose loop works with any checker, an LLM included.
 
 ## Solution in Zeeguu
 
-Before a generated sentence is used in an exercise, a second LLM call asks one narrow question: does this translation fit the word in this sentence? The checker receives the word, the translation, and the sentence, and evaluates three points in service of that question: whether the sentence is grammatical, whether the translation fits naturally in place of the word (in the required grammatical form), and whether it reflects the word itself rather than a larger expression around it. The *Selv om* sentence fails on the third point. A sentence that fails is dropped, and the exercise uses other sentences when they are available.[^check-example] The check catches errors the generator made because answering whether one translation fits one sentence is far narrower than writing a good sentence from scratch.
+Before a generated sentence is used in an exercise, a second LLM call asks one narrow question: does this translation fit the word in this sentence? The checker receives the word, the translation, and the sentence, and evaluates three points in service of that question: whether the sentence is grammatical, whether the translation fits naturally in place of the word (in the required grammatical form), and whether it reflects the word itself rather than a larger expression around it. The *Selv om* sentence from <!-- site-skip -->`Section~\ref{llm-check-problem}`{=latex}<!-- /site-skip --><!-- paper-skip -->[Problem in Zeeguu](#llm-check-problem)<!-- /paper-skip --> fails on the third point. A sentence that fails is dropped, and the exercise uses other sentences that are available.[^check-example] The check catches errors the generator made because answering whether one translation fits one sentence is far narrower than writing a good sentence from scratch.
 
 [^check-example]: `UserWordValidationService.validate_and_fix` and `_try_another_sentence` in `zeeguu/core/llm_services/validation_service.py`, recording failed examples in `ExampleSentenceMisfit` (`zeeguu/core/model/example_sentence_misfit.py`), in the `zeeguu/api` repository.
 
@@ -55,11 +58,14 @@ Before a generated sentence is used in an exercise, a second LLM call asks one n
 ### Liabilities
 
 - **Every item pays an extra LLM call.** Checking adds another call's tokens and latency to every generated output; if the errors are rare or minor, the check can cost more than it saves.
+
+### Caveats
+
 - **It lowers the error rate rather than eliminating errors.** The checker is itself an LLM and returns its own false verdicts, so what passes is still best-effort.
 
 ## War Story: A Check Not Worth Its Cost
 
-A check that works may still cost more than it saves. Zeeguu ran a second call over every [simplified article](../zeeguu/#article-simplification): it read each simplified title and body and returned grammar corrections, which were applied to the text.[^check-grammar] Between December 2025 and April 2026, roughly 96% of title corrections and 72% of body corrections changed two characters or fewer: small slips, not broken sentences. The check worked, but every simplified version paid an extra call for changes few readers would notice, so the grammar check is now disabled by default. Even when verification is cheaper than generation, the errors it catches may not matter enough to justify the extra call; teams have to measure the actual impact to know.
+A check that works may still cost more than it saves. Zeeguu ran a second call over every [simplified article](../zeeguu/#article-simplification): it read each simplified title and body and returned grammar corrections, which were applied to the text.[^check-grammar] Between December 2025 and April 2026, roughly 96% of title corrections and 72% of body corrections changed two characters or fewer: small slips, not broken sentences. The check worked, but every simplified version paid an extra call for changes few readers would notice, so the grammar check is now disabled by default. Sometimes the errors a checker catches do not matter enough to justify the extra call, even when verification is cheaper than generation; teams have to measure the actual impact to know.
 
 [^check-grammar]: `GrammarCorrectionService` in the `zeeguu/api` repository.
 

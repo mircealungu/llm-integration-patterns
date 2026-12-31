@@ -21,7 +21,7 @@ Zeeguu has an LLM [rewrite each article](../zeeguu/#article-simplification) it o
 
 ## Solution
 
-Maintain an explicit, queryable validation state for all LLM-generated content in the data model. Never let LLM-generated content silently become trusted data. Every query that reads this content filters on the states its use can tolerate. The validation state may be a simple flag, but more often it has several ordered levels (for example: rejected, alongside an ordered scale of unverified → auto-verified → accepted → confirmed).
+Maintain an explicit, queryable validation state for all LLM-generated content in the data model. Never let LLM-generated content silently become trusted data. Every query that reads this content filters on the states its use can tolerate. The validation state may be a simple flag, a counter of uses without complaint, a continuous confidence score updated as signals arrive, or several ordered levels (for example: rejected, alongside an ordered scale of unverified → auto-verified → accepted → confirmed).
 
 The state records how far an item has been checked, not that it is right. A confirmed item can still be wrong, so a later signal must be able to lower its validation state (illustrated below).
 
@@ -46,6 +46,10 @@ A second instance guards generated example sentences: when the semantic check in
 ### Liabilities
 
 - **The data model carries extra state to maintain.** Every write must initialize the state, every check must update it, and every reader must filter on it. Any query that omits the filter will serve rejected output.
+
+### Caveats
+
+- **Favoring validated content can starve new outputs.** When trust relies on user exposure (uses without complaint), always serving already-validated items prevents newly generated ones from ever being seen and promoted. Systems that rely on implicit user validation need to reserve some traffic for unverified content (an exploration-exploitation tradeoff).
 
 ## Known Uses
 

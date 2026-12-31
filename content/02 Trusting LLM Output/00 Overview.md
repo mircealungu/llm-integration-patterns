@@ -1,3 +1,3 @@
 # Trusting LLM Output
 
-LLM output can arrive malformed or subtly wrong, yet it flows into application code and databases that expect clean, reliable data. The patterns in this section guard that boundary before and after storage. Two handle verification: validating responses in code and using a narrow second LLM call to catch errors of meaning. A third tracks how thoroughly each stored record has been verified, and a fourth regenerates rejected outputs with feedback instead of trying to patch them. Because a model cannot be counted on to get every response right, the surrounding application has to verify its work.
+LLM output can arrive malformed or subtly wrong, yet it flows into application code and databases that expect clean, reliable data. Because a model cannot be counted on to get every response right, the patterns in this section guard that boundary before and after storage.

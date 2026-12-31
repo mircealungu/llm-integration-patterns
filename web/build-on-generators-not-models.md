@@ -90,9 +90,12 @@ In the codebase, model identifiers come from `models.py` (Anthropic pins a snaps
 
 ### Liabilities
 
-- **Nothing stops an untested generator from shipping.** Declaring a generator does not prove anyone ran it on real inputs. Likewise, editing a shared prompt to fix one model silently changes every other generator that uses that prompt until the team checks each one again. A brief note or link to the evaluation next to each generator records what the team actually tested.
 - **Upkeep grows with the generator list.** Each additional generator adds settings, and potentially a prompt, to maintain and re-evaluate whenever its model changes. Declare a second generator only for features where availability or cost tiering justifies the effort. A saved sample of production inputs and a comparison script keep re-evaluation cheap.
 - **A feature with no evaluated backup goes down with its provider.** Refusing to substitute an untested model protects correctness, but the feature stops working during an outage until the team evaluates and adds a second generator.
+
+### Caveats
+
+- **Nothing stops an untested generator from shipping.** Declaring a generator does not prove anyone ran it on real inputs. Likewise, editing a shared prompt to fix one model silently changes every other generator that uses that prompt until the team checks each one again. A brief note or link to the evaluation next to each generator records what the team actually tested.
 
 ## War Story: The Outage That Started as a Prompt Bug
 

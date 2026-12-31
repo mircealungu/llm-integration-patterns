@@ -92,9 +92,9 @@ MANIFEST = [
     ("intro",    "00 Intro.md", None),
     ("prose",    "01 Methodology.md", None),
     ("prose",    "00a Case Study - Zeeguu.md", None),
-    ("category", "01 Using the LLM Efficiently", "Using the LLM Efficiently"),
-    ("category", "02 Trusting LLM Output", "Trusting LLM Output"),
-    ("category", "03 Managing Change Over Time", "Managing Change Over Time"),
+    ("category", "01 Using the LLM Efficiently", "Patterns for Using the LLM Efficiently"),
+    ("category", "02 Trusting LLM Output", "Patterns for Trusting LLM Output"),
+    ("category", "03 Managing Change Over Time", "Patterns for Managing Change Over Time"),
     ("prose",    "08 LLM-Specific.md", None),
     ("prose",    "07 Related Work.md", None),
     ("prose",    "11 Limitations and Future Work.md", None),
@@ -118,7 +118,7 @@ PATTERN_LEADING_SPACE = "```{=latex}\n\\vspace{0.5cm}\n```"
 
 # Patterns (by slug) that start on a new page in the PDF instead of after the
 # leading space.
-NEW_PAGE_BEFORE = {"prompt-amortization"}
+NEW_PAGE_BEFORE = set()
 # While drafting, every pattern starts on a new page, so each one can be read,
 # printed and annotated as a unit. Set to False for the submitted paper, where
 # only NEW_PAGE_BEFORE does.
@@ -147,9 +147,9 @@ PATTERN_END = ("```{=latex}\n\\par\\ifdim\\dimexpr\\pagegoal-\\pagetotal\\relax"
 # PDF bookmark. \patternpill is defined in main_tex().
 PATTERN_TAG = r"`\quad\patternpill{THEME PATTERN}`{=latex}"
 THEME_TAGS = {
-    "Using the LLM Efficiently": "EFFICIENCY",
-    "Trusting LLM Output": "TRUSTING OUTPUT",
-    "Managing Change Over Time": "MANAGING CHANGE",
+    "Patterns for Using the LLM Efficiently": "EFFICIENCY",
+    "Patterns for Trusting LLM Output": "TRUSTING OUTPUT",
+    "Patterns for Managing Change Over Time": "MANAGING CHANGE",
 }
 
 SYMBOL_MATH = {
@@ -293,6 +293,7 @@ def pattern_slug(path):
 def assemble():
     parts = []
     pattern_map_sec = None
+    pattern_titles = {}
     for kind, rel, title in MANIFEST:
         full = os.path.join(SRC, rel)
         if kind == "intro":
@@ -316,17 +317,13 @@ def assemble():
                 pattern_map_sec = None
         elif kind == "category":
             files = sorted(glob.glob(os.path.join(full, "*.md")))
-            # Emit the theme heading as raw LaTeX so it can be set apart from the
-            # pattern subsections: 1cm of lead-in space and a dark accent colour.
+            # Emit the theme heading as raw LaTeX so it starts cleanly on a new
+            # page in a dark accent colour, with its first pattern flowing right
+            # below the overview instead of wasting a whole page on the intro.
             # The optional [title] keeps the ToC, running head, and PDF bookmark
             # in plain text; nothing cross-references these sections by label.
-            # While every pattern starts on a new page, the theme heading and its
-            # overview get a page of their own, set a little above the middle
-            # (as a part page), instead of sitting alone at the top of a page.
-            lead = ("\\newpage\\vspace*{\\fill}\n" if DRAFT_NEW_PAGE_EACH
-                    else "\\vspace{1cm}\n")
             parts.append(
-                "```{=latex}\n" + lead +
+                "```{=latex}\n\\newpage\n"
                 "\\section[" + title + "]{\\textcolor{themecolor}{" + title + "}}\n"
                 "```")
             # A `00 …`-prefixed file is the section overview, not a pattern: keep
@@ -335,18 +332,19 @@ def assemble():
                 t = re.sub(r"^#\s+.*$", "", process_file(f), count=1,
                            flags=re.M).strip()
                 parts.append(t)
-            if DRAFT_NEW_PAGE_EACH:
-                # written out: 1.5\fill would keep only the fixed part, 0pt
-                parts.append("```{=latex}\n\\vspace*{0pt plus 1.5fill}\n```")
-            for pf in [f for f in files if not os.path.basename(f).startswith("00")
-                       and pattern_slug(f) in PAPER_SET]:
+            patterns = [f for f in files if not os.path.basename(f).startswith("00")
+                        and pattern_slug(f) in PAPER_SET]
+            for idx, pf in enumerate(patterns):
                 t = demote(process_file(pf), 1)
+                m_title = re.match(r"^## (.*)$", t, flags=re.M)
+                if m_title:
+                    pattern_titles[m_title.group(1).strip()] = pattern_slug(pf)
                 tag = PATTERN_TAG.replace("THEME", THEME_TAGS[title])
                 t = re.sub(r"^## (.*)$",
                            lambda m: f"## {m.group(1)} {tag}",
                            t, count=1, flags=re.M)
                 lead = (PATTERN_NEW_PAGE
-                        if DRAFT_NEW_PAGE_EACH or pattern_slug(pf) in NEW_PAGE_BEFORE
+                        if (idx > 0 and DRAFT_NEW_PAGE_EACH) or pattern_slug(pf) in NEW_PAGE_BEFORE
                         else PATTERN_LEADING_SPACE)
                 parts.append(lead + "\n\n" + t.strip() + "\n\n" + PATTERN_END)
     body = "\n\n".join(p.strip() for p in parts) + "\n"
@@ -365,7 +363,45 @@ def assemble():
     # Stray trailing whitespace (a 2-space markdown "hard break") on a list item
     # becomes \\ in LaTeX and spaces bullets far apart; strip it line by line.
     body = "\n".join(line.rstrip() for line in body.split("\n"))
-    return body
+    return body, pattern_titles
+
+
+def link_related_patterns(tex, pattern_titles):
+    """Append clickable (Section \\ref{slug}) to pattern references inside each
+    \\subsubsection{Related Patterns} block (using ', Section \\ref{slug}' when
+    already inside parentheses to avoid nested parens)."""
+    if not pattern_titles:
+        return tex
+    # Match longest titles first to prevent partial matches.
+    ordered = sorted(pattern_titles.items(), key=lambda kv: -len(kv[0]))
+    names_re = "|".join(re.escape(name) for name, _ in ordered)
+    # Match either \textbf{\emph{Name.}} or \emph{Name}
+    ref_re = re.compile(
+        r"(\\textbf\{\\emph\{(" + names_re + r")(\.?)\}\}|\\emph\{(" + names_re + r")\})"
+    )
+
+    def link_block(bm):
+        block = bm.group(0)
+        def repl(m):
+            full = m.group(0)
+            start = m.start()
+            inside_parens = start > 0 and block[start - 1] == "("
+            if m.group(2):  # \textbf{\emph{Name.}}
+                name, dot = m.group(2), m.group(3)
+                slug = pattern_titles[name]
+                return rf"\textbf{{\emph{{{name}}}}} (Section~\ref{{{slug}}}){dot}"
+            name = m.group(4)
+            slug = pattern_titles[name]
+            if inside_parens:
+                return rf"\emph{{{name}}}, Section~\ref{{{slug}}}"
+            return rf"\emph{{{name}}} (Section~\ref{{{slug}}})"
+        return ref_re.sub(repl, block)
+
+    block_re = re.compile(
+        r"\\subsubsection\{Related Patterns\}.*?(?=\\par\\ifdim|\\subsection|\\section|\Z)",
+        re.S,
+    )
+    return block_re.sub(link_block, tex)
 
 
 def tex_escape_meta(s):
@@ -453,6 +489,9 @@ def main_tex():
 \usepackage{{float}}
 \makeatletter\def\fps@figure{{H}}\makeatother
 \usepackage{{needspace}}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
 \setcopyright{{none}}
 % Code blocks at caption size (\small), so code adds no third text size. Not
 % indented: a block that should sit in from the margin carries its own spaces.
@@ -477,6 +516,13 @@ def main_tex():
         minimum size=2.9mm, inner sep=0pt] (b) {{}};
   \draw[liabilitycolor, line width=0.85pt, line cap=round]
     ([xshift=-0.72mm]b.center) -- ([xshift=0.72mm]b.center);
+}}}}
+\DeclareRobustCommand{{\caveatmark}}{{\tikz[baseline=-0.65ex]{{
+  \node[fill=themecolor!14, rounded corners=2.2pt,
+        minimum size=2.9mm, inner sep=0pt] (b) {{}};
+  \draw[themecolor, line width=0.85pt, line cap=round]
+    ([yshift=0.75mm]b.center) -- ([yshift=-0.15mm]b.center);
+  \fill[themecolor] ([yshift=-0.72mm]b.center) circle (0.36pt);
 }}}}
 \usepackage{{tikz}}
 \usetikzlibrary{{calc}}
@@ -536,7 +582,8 @@ def main():
             shutil.copy(img, os.path.join(OUT, "images", os.path.basename(img)))
 
     body_md = os.path.join(OUT, "body.md")
-    open(body_md, "w", encoding="utf-8").write(assemble())
+    body_text, pattern_titles = assemble()
+    open(body_md, "w", encoding="utf-8").write(body_text)
 
     lua_filter = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                               "links-to-footnotes.lua")
@@ -556,20 +603,33 @@ def main():
     # Keep pattern subsection headings (e.g. Consequences.) with what follows,
     # without redefining \subsubsection (which acmart forbids).
     tex = re.sub(r"(?m)^(?=\\subsubsection\{)", r"\\Needspace{5\\baselineskip}\n", tex)
-    # Merge Benefits / Liabilities under Consequences into a single PLoP-style
-    # flat list with bold green (+) and warm orange (-) markers.
-    conseq_pat = re.compile(
-        r"\\paragraph\{Benefits\}(?:\\label\{[^}]*\})?\s*"
-        r"\\begin\{itemize\}\s*(?:\\tightlist\s*)?(.*?)\\end\{itemize\}\s*"
-        r"\\paragraph\{Liabilities\}(?:\\label\{[^}]*\})?\s*"
+    # Merge Benefits / Liabilities / Caveats under Consequences into a single
+    # PLoP-style flat list with green (+), warm orange (-), and navy (!) pills.
+    conseq_block_re = re.compile(
+        r"(\\subsubsection\{Consequences\}(?:\\label\{[^}]*\})?\s*)"
+        r"((?:\\paragraph\{(?:Benefits|Liabilities|Caveats)\}(?:\\label\{[^}]*\})?\s*"
+        r"\\begin\{itemize\}\s*(?:\\tightlist\s*)?.*?\\end\{itemize\}\s*)+)",
+        re.S,
+    )
+    sublist_re = re.compile(
+        r"\\paragraph\{(Benefits|Liabilities|Caveats)\}(?:\\label\{[^}]*\})?\s*"
         r"\\begin\{itemize\}\s*(?:\\tightlist\s*)?(.*?)\\end\{itemize\}",
         re.S,
     )
+    marks = {
+        "Benefits": r"\benefitmark",
+        "Liabilities": r"\liabilitymark",
+        "Caveats": r"\caveatmark",
+    }
     def merge_consequences(m):
-        ben = re.sub(r"(?m)^\\item\b", r"\\item[\\benefitmark]", m.group(1).strip())
-        lia = re.sub(r"(?m)^\\item\b", r"\\item[\\liabilitymark]", m.group(2).strip())
-        return "\\begin{itemize}\n\\tightlist\n" + ben + "\n" + lia + "\n\\end{itemize}"
-    tex = conseq_pat.sub(merge_consequences, tex)
+        items = []
+        for sm in sublist_re.finditer(m.group(2)):
+            mark = marks[sm.group(1)]
+            chunk = re.sub(r"(?m)^\\item\b", lambda _: f"\\item[{mark}]", sm.group(2).strip())
+            items.append(chunk)
+        return m.group(1) + "\\begin{itemize}\n\\tightlist\n" + "\n".join(items) + "\n\\end{itemize}\n\n"
+    tex = conseq_block_re.sub(merge_consequences, tex)
+    tex = link_related_patterns(tex, pattern_titles)
     open(body_tex, "w", encoding="utf-8").write(tex)
 
     open(os.path.join(OUT, "main.tex"), "w", encoding="utf-8").write(main_tex())

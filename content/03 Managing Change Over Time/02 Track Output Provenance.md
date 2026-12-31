@@ -54,7 +54,7 @@ Not every artifact is stamped this well. Full simplified article bodies record t
 
 - **Selective regeneration becomes a query.** Re-run everything a given prompt or model produced and leave the rest. The same record supports audits and side-by-side quality comparisons across models and prompts.
 
-### Liabilities
+### Caveats
 
 - **The guarantee lasts only as long as the discipline.** Every write path must stamp, including new kinds of artifacts added later, and every prompt edit must change the version. When a stamp drifts from what actually produced an artifact, queries built on it quietly return the wrong rows.
 

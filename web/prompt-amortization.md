@@ -82,7 +82,7 @@ Fan-out also has a case where Zeeguu went back to one call per item. It used to 
 
 ## Related Patterns
 
-[Anticipatory Precomputation](../anticipatory-precomputation/) (computing likely-needed results ahead of time) moves work offline, and offline work can wait for a batch to fill.
+[Anticipatory Precomputation](../anticipatory-precomputation/) moves work offline, and offline work can wait for a batch to fill.
 
 
 

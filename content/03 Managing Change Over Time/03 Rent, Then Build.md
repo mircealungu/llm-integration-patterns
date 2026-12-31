@@ -49,9 +49,12 @@ Zeeguu uses both forms of replacement: a trained model where labeled data accumu
 
 ### Liabilities
 
+- **There are two systems to maintain.** Until the LLM is retired (or if it remains for other paths), the replacement has to be built, validated, and kept up to date alongside it.
+
+### Caveats
+
 - **The replacement learns the LLM's mistakes.** A replacement trained on the LLM's labels is measured against those same labels. Its accuracy says how well it copies the LLM, not how often it is right.
 - **"Temporary" can stick.** Once a feature works on the LLM, teams often postpone or abandon building the replacement, leaving the feature permanently at LLM cost and latency.
-- **There are two systems to maintain.** Until the LLM is retired (or if it remains for other paths), the replacement has to be built, validated, and kept up to date alongside it.
 
 ## War Story: The Rent That Never Ended
 

@@ -4,7 +4,7 @@
 
 ## Context
 
-A feature's output can be produced either by a cheap specialized tool (a translation API, a classical classifier) or by an LLM. The tool's answer is shown to the user. The tool gives no score saying how sure it is, so the system cannot tell from a single answer alone whether it fell short.
+A feature's output can be produced either by a cheap specialized tool (a translation API, a classical classifier) or by an LLM. The tool's answer is shown to the user. Because the tool returns no confidence score, the system cannot tell from a single answer alone whether it fell short.
 
 ## Problem
 
@@ -35,14 +35,14 @@ On either signal, send the LLM the original input. Where it helps, also pass the
 
 Zeeguu uses both signals:
 
-1. **User-triggered (*Explain*).** When the reader is not convinced by a translation, they tap *Explain* in the translation menu, and an LLM explains what the word means in that sentence, at the reader's level. The explanation works as a check: the reader can judge the translation instead of having to take it on trust.
+1. **User-triggered (*Explain*).** When the reader is not convinced by a translation, they tap *Explain* in the translation menu (shown below), and an LLM explains what the word means in that sentence, at the reader's level. The explanation works as a check: the reader can judge the translation instead of having to take it on trust.
+
+   *Explain* does not send the LLM the translation the reader was shown, because that translation misled it in testing. For the Danish *narrøv* (slang for "jerk", translated literally as "foolish ass"), the model took "ass" to mean "donkey", reasoned backward from that translation, and mis-split the word into *nar* + *øv* (hallucinating *øv* as "donkey") rather than *nar* + *røv* ("fool" + "rear"). With the translation in the prompt, 0 of 3 runs were correct; with only the word and its sentence, 3 of 3.[^esc-explain]
+
+2. **Disagreement-triggered (provider voting).** Zeeguu also synthesizes a confidence signal from its three translation providers (Google, Azure, and DeepL). The three run in parallel; if they fail to reach a majority, or if DeepL dissents from the other two, the lookup flags a disagreement. The reader still sees the vote winner immediately. In the background, the client asks an LLM to resolve the translation in context with a four-second timeout and no retries.[^esc-disagree] If the LLM answers in time, it replaces the inline translation; otherwise the fast vote winner stays.
 
 ![[escalate-to-the-llm-explain.png|35%]]
 *In Zeeguu, the inline [translation](../zeeguu/#translation) is the primary path; when the reader wants more, they escalate to an LLM on demand via the "Explain" option.*
-
-*Explain* does not send the LLM the translation the reader was shown, because that translation misled it in testing. For the Danish *narrøv* (slang for "jerk", translated literally as "foolish ass"), the model took "ass" to mean "donkey", reasoned backward from that translation, and mis-split the word into *nar* + *øv* (hallucinating *øv* as "donkey") rather than *nar* + *røv* ("fool" + "rear"). With the translation in the prompt, 0 of 3 runs were correct; with only the word and its sentence, 3 of 3.[^esc-explain]
-
-2. **Disagreement-triggered (provider voting).** Zeeguu also synthesizes a confidence signal from its three translation providers (Google, Azure, and DeepL). The three run in parallel; if they fail to reach a majority, or if DeepL dissents from the other two, the lookup flags a disagreement. The reader still sees the vote winner immediately. In the background, the client sends the sentence and the competing translations to an LLM with a four-second timeout and no retries (enabled for developer accounts while the feature is evaluated before wider rollout).[^esc-disagree] If the LLM answers in time, it replaces the inline translation; otherwise the fast vote winner stays. Unlike *Explain*, where showing a single translation led the model astray, showing the competing candidates here lets the model see where the providers disagree and choose the right one. Whether passing the cheap tools' outputs helps an escalation or misleads it has to be tested on real cases.
 
 [^esc-explain]: [`explain_selection`](https://github.com/zeeguu/api/blob/c853d767/zeeguu/core/llm_services/llm_service.py#L139) and the measurements in [`prompts/word_explanation.py`](https://github.com/zeeguu/api/blob/c853d767/zeeguu/core/llm_services/prompts/word_explanation.py), in the `zeeguu/api` repository.
 [^esc-disagree]: `resolve_translation_disagreement` in `zeeguu/core/llm_services/translation_disagreement_resolver.py`, disagreement voting in `zeeguu/core/translation_services/translator.py`, and the `resolve_disagreements` toggle in `zeeguu/core/user_feature_toggles.py`, in the `zeeguu/api` repository.

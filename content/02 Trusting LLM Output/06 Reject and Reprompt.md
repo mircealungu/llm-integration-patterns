@@ -1,10 +1,10 @@
 # Reject and Reprompt
 
-*Regenerate a rejected output instead of repairing it, and tell the model what was wrong. Record a refusal instead of retrying it.*
+*Regenerate a rejected output with what went wrong instead of repairing it; record a refusal instead of retrying.*
 
 ## Context
 
-A downstream check inspects each LLM output: either deterministic code (*Treat LLM Output as Untrusted Input*) or a second model (*LLM-Checking-LLM*). Code can fix some of the defects the check finds. The check rejects the rest, and the only way to a correct result is to generate the output again.
+An application validates each LLM output before using or storing it, and a check rejects an output whose defect cannot be repaired in code (for example, a text written in the wrong language or an answer that breaks a domain constraint). Reaching a usable result requires generating the output again.
 
 ## Problem
 
@@ -75,6 +75,9 @@ The same wrong-language retry loop also wraps [article simplification](../zeeguu
 ### Liabilities
 
 - **The loop hides how often the model fails.** Retries that succeed look like normal successes, so a model or prompt change that raises first-attempt failures shows up only as extra calls and added latency (which is why attempts must be bounded). Track first-attempt rejection rates per task, not only final failures.
+
+### Caveats
+
 - **Refusals must be told apart from bad outputs.** A loop that retries a refusal pushes the model to produce what it declined to produce.
 
 ## War Story: The Retry That Argued With a Refusal
