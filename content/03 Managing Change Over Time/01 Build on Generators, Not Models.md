@@ -18,7 +18,7 @@ How can a feature be built so that selecting or changing a model does not silent
 
 When Zeeguu [crawls](../zeeguu/#crawling) a new article, one LLM call assesses multiple aspects of it: its CEFR difficulty [level](../zeeguu/#cefr-levels), and whether it is disturbing, paywalled, or promotional. The same LLM call also writes a short preview summary for each easier level. To reject a paywalled article, the prompt let the model reply with a single bare word (`unfinished`) instead of writing the full assessment. One prompt template served both providers, Anthropic and DeepSeek; a `--provider` flag in the crawl job chose between them (defaulting to round-robin).
 
-At the end of July 2026, after a server-side update to DeepSeek, the crawl job (`--provider deepseek`) began rejecting 90 to 100% of articles as paywalled. The maintainers concluded DeepSeek had broken and switched the crawler to Anthropic, which on the same prompt rejected only 2 to 3%. In fact, the updated DeepSeek model was not broken; it simply took the prompt's one-word `unfinished` shortcut on almost every article, whereas Anthropic rarely did.[^sg-717] Running the same prompt on a different model had silently changed what the feature did, and nothing in the code flagged it.
+At the end of July 2026, after a server-side update to DeepSeek, the crawl job (`--provider deepseek`) began rejecting 90 to 100% of articles as paywalled. The maintainers concluded DeepSeek could no longer handle the task and switched the crawler to Anthropic, which on the same prompt rejected only 2 to 3%. Yet DeepSeek could still assess articles accurately once the prompt was changed: the updated model had simply seized on the prompt's one-word `unfinished` shortcut on almost every article, whereas Anthropic rarely did.[^sg-717] Running the same prompt on a different model had silently changed what the feature did, and nothing in the code flagged it.
 
 ## Forces
 
@@ -85,7 +85,7 @@ In the codebase, model identifiers come from `models.py` (Anthropic pins a snaps
 
 ## War Story: The Outage That Started as a Prompt Bug
 
-Zeeguu already had two providers for article assessment, yet ended up with a week-long outage. When DeepSeek rejected 90 to 100% of crawled articles at the end of July 2026, the maintainers blamed the model and removed DeepSeek from the crawl job on August 2. Three weeks later, Anthropic hit its monthly spend limit, and assessment stopped across every language for over a week. Because a prompt bug on a new model looked like a broken provider, the team threw away a working backup before checking the prompt.
+Zeeguu already had two providers for article assessment, yet ended up with a week-long outage. When DeepSeek rejected 90 to 100% of crawled articles at the end of July 2026, the maintainers blamed the model and removed DeepSeek from the crawl job on August 2. Three weeks later, Anthropic hit its monthly spend limit, and assessment stopped across every language for over a week. Because a prompt-model mismatch looked like a dead provider, the team threw away a usable backup before checking the prompt.
 
 ## Known Uses
 

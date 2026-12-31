@@ -10,6 +10,8 @@ permalink: /judgment-in-the-model-structure-in-code/
 </nav>
 
 
+<!-- Alternative name: Reclaim Determinism. -->
+
 *Let the model write only what needs judgment, as a short marked-up skeleton, and let code expand the structure around it.*
 
 ## Context
@@ -77,7 +79,7 @@ The first version of the expander accepted the model's mistakes and repaired the
 
 ## Known Uses
 
-To find. Candidates to check before citing: systems that ask the model for a structured plan or slots and render the final artifact with templates; agent frameworks where code runs the loop and the model fills in single steps.
+To find. Candidates to check before citing: systems that ask the model for a structured plan or slots and render the final artifact with templates; agent frameworks where code runs the loop and the model fills in single steps; coding agents where a natural-language *skill* (prompt instructions) starts by doing a whole workflow, and repeatable steps are gradually extracted into deterministic *scripts* that the skill invokes.
 
 ## Related Patterns
 

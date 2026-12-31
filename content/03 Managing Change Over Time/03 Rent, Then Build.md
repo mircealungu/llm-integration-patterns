@@ -22,11 +22,10 @@ Zeeguu recommends news articles matched to each learner's proficiency, so every 
 
 ## Solution
 
-Use the LLM to perform the task in production while building a more efficient replacement. The LLM's general capability is *rented*: paid per call, costly, but available immediately. A cheaper replacement is *built* to take the task over later. The rented LLM is good enough for users and for early feedback, but it is meant to be temporary.
+Use the LLM to perform the task in production while building a cheaper replacement.[^rtb-woz] The LLM's general capability is *rented*: paid per call, costly, but available immediately; a dedicated replacement is *built* to take the work over later. The replacement takes one of two forms:
 
-Switch once the replacement agrees well enough with the LLM. Measure agreement on the kind of inputs the replacement will judge in production, not only on its training set. The replacement does not have to be a trained model. Once production use reveals which parts of a task follow fixed rules, those parts can move into deterministic code piece by piece, leaving the LLM with only what still needs judgment.
-
-**Bootstrapping variant:** in the strongest form, the LLM *generates the training data for its own replacement*. Every answer it gives in production is a labeled example, so running the LLM also produces what the replacement is trained on (illustrated below).
+1. **A trained model (bootstrapping).** In the strongest form, the LLM generates the training data for its own replacement: every answer it gives in production becomes a labeled example for a smaller, dedicated model (illustrated below). Switch once the trained model agrees closely enough with the LLM on real production inputs, not only on its training set.
+2. **Deterministic code.** Sometimes an LLM initially handles an entire workflow because the exact rules are not yet clear (for example, generating a full document, lesson, or plan in one prompt). Inspecting real outputs reveals which parts are actually mechanical, such as formatting, timing, ordering, or pulling records from a database. Move those parts into ordinary code one by one, leaving the LLM with only the narrow pieces that still require judgment.
 
 ![[rent-then-build-diagram.svg]]
 *Now, a rented LLM serves the feature, paid per call. Later, a cheaper dedicated model owned by the system takes the task over. In the bootstrapping variant drawn here, the LLM's answers become the training data for the model that replaces it.*
@@ -36,8 +35,23 @@ Switch once the replacement agrees well enough with the LLM. Measure agreement o
 Zeeguu uses both forms of replacement: a trained model where labeled data accumulated, and deterministic code where production experience separated fixed structure from language judgment.
 
 1. **Trained classifier (CEFR difficulty).** From the start, an LLM estimated the level of every crawled article, and Zeeguu stored the level with the article. By October 2025 these stored levels were enough to train a replacement. Zeeguu trained one small classifier per language (a random forest) on twelve cheap-to-compute text features, such as sentence length, word length, and vocabulary diversity.[^rtb-ml] The classifier answers in milliseconds at no per-call cost, making it practical where real-time feedback matters. When a teacher edits a text for a class, Zeeguu updates its level as they type, whereas an LLM call would take seconds after every edit. The crawler, which has no one waiting, still asks the LLM.
-2. **Deterministic code (audio-lesson structure).** At first the LLM wrote every [audio lesson](../zeeguu/#audio-lessons) script in full, including repetitions, pause durations, and which words from earlier lessons to review. Running those lessons in production showed which parts were mechanical structure and which needed language judgment. Zeeguu moved those mechanical parts into deterministic code, leaving the LLM to write only dialogue and explanations. The model now emits short markers; code expands repetitions, computes pause durations from expected response length and learner pace, and inserts review items from prior lessons.[^rtb-audio]
+2. **Deterministic code (audio-lesson structure).** At first the LLM wrote every [audio lesson](../zeeguu/#audio-lessons) script in full, including repetitions, pause durations, and which words from earlier lessons to review. Running those lessons in production showed which parts were mechanical structure and which needed language judgment. Zeeguu moved those mechanical parts into deterministic code, leaving the LLM to write only dialogue, explanations, and short markers (`[drill]`, `[answer]`, `[review]`). Code expands the markers, computes pause durations from expected response length and learner pace, and inserts review items from prior lessons:[^rtb-audio]
 
+   ```text
+   # Before: the LLM wrote every repetition and pause in full
+   TeacherL2: sobre [slow] [3 seconds]
+   TeacherL2: sobre [3 seconds]
+   Teacher: How would you say, what do you think about this book? [5 seconds]
+   Man: ¿Qué piensas sobre este libro? [3 seconds]
+   Man: ¿Qué piensas sobre este libro? [3 seconds]
+
+   # After: the LLM emits markers; code expands pauses and repetitions
+   TeacherL2: sobre [drill]
+   Teacher: How would you say, what do you think about this book?
+   Man: ¿Qué piensas sobre este libro? [answer]
+   ```
+
+[^rtb-woz]: Originally called *Wizard of Oz* (after the HCI technique of standing in behind a live interface before automating it), a name students in our Advanced Software Engineering course preferred; we adopted *Rent, Then Build* following our PLoP shepherd's suggestion to emphasize the transition from a rented capability to an owned component.
 [^rtb-ml]: `zeeguu/core/language/ml_cefr_classifier.py` and the evaluation in `zeeguu/core/language/EVALUATION_SUMMARY.md`, in the `zeeguu/api` repository.
 [^rtb-audio]: `expand.py`, `review.py`, and `time_to_answer.py` in `zeeguu/core/audio_lessons/lesson_script/` in the `zeeguu/api` repository.
 
@@ -62,18 +76,17 @@ The replacement was built, but the LLM was not retired. The crawler still asks t
 
 ## Known Uses
 
-- **[OpenAI Model Distillation](https://openai.com/index/api-model-distillation/)** (Stored Completions) captures a large model's production input and output pairs and fine-tunes a smaller model as a drop-in replacement: the pattern shipped as a product feature.
-- **[Self-Instruct / Alpaca](https://github.com/tatsu-lab/stanford_alpaca)** (Wang et al.; Taori et al., 2023) use a strong LLM to generate the instruction data that fine-tunes a small replacement: the bootstrapping variant.
-- **[Distilling Step-by-Step](https://arxiv.org/abs/2305.02301)** (Hsieh et al., ACL Findings 2023) trains task-specific models up to 700× smaller from LLM-generated rationales.
+- *Tooling.* **[OpenAI Model Distillation](https://openai.com/index/api-model-distillation/)** (Stored Completions) logs a large model's live production input-output pairs and fine-tunes a smaller model as a drop-in replacement, shipping the pattern as a platform feature.
+- *Prior art.* **[Self-Instruct / Alpaca](https://github.com/tatsu-lab/stanford_alpaca)** (Wang et al.; Taori et al., 2023) and **[Distilling Step-by-Step](https://arxiv.org/abs/2305.02301)** (Hsieh et al., ACL Findings 2023) come from the distillation literature, generating synthetic training data or rationales offline from a strong LLM to train much smaller task-specific models (up to 700× smaller in the latter).
 
-OpenAI ships the mechanism as a product feature; the other two are distillation methods from the literature. We did not find a first-hand account outside Zeeguu of a production feature that completed the full arc.
+We did not find a first-hand account outside Zeeguu of a production feature that completed the full arc.
 
 ## Related Patterns
 
-*Escalate to the LLM* is where this pattern often ends. A system starts with the LLM as the only path, builds a dedicated model, and then keeps the LLM for the inputs the dedicated model cannot handle.
+*Escalate to the LLM* is a curious end state for this pattern: rather than retiring the LLM altogether, a system hands the common case to the built replacement and keeps the LLM as a fallback for the inputs the replacement cannot handle.
 
-*Track Output Provenance* lets the bootstrapping variant choose its training data. Labels from a prompt or model version later found to be noisy can be left out.
+*Track Output Provenance* lets the bootstrapping variant choose its training data. Labels from a generator later found to be noisy can be left out.
 
-*LLM Content Validation Tracking* lets the replacement train only on labels that were checked, not on every guess of the LLM.
+*LLM Content Validation Tracking* turns the real usage that shipping early brings into a filter for the bootstrapping variant: the replacement can train on outputs that survived user exposure or confirmation, rather than on every unchecked guess of the LLM.
 
-*Prompt Amortization* can keep the rent going. When one call already does several tasks, moving one of them to a dedicated model saves little.
+*Prompt Amortization* can keep the rent going: when one call already bundles several tasks (as in Zeeguu's crawler above), moving one of them to a dedicated model saves little.

@@ -630,6 +630,14 @@ def main():
         return m.group(1) + "\\begin{itemize}\n\\tightlist\n" + "\n".join(items) + "\n\\end{itemize}\n\n"
     tex = conseq_block_re.sub(merge_consequences, tex)
     tex = link_related_patterns(tex, pattern_titles)
+    # Subtle formatting for audio-lesson script blocks (bold speaker labels and
+    # muted comment lines inside plain-text Highlighting blocks).
+    tex = re.sub(
+        r"(?m)^\\NormalTok\{((?:TeacherL2|Teacher|Man|Woman):)( .*)\}$",
+        r"\\textbf{\\textcolor{themecolor}{\1}}\\NormalTok{\2}",
+        tex,
+    )
+    tex = re.sub(r"(?m)^\\NormalTok\{(\\# .*)\}$", r"\\CommentTok{\1}", tex)
     open(body_tex, "w", encoding="utf-8").write(tex)
 
     open(os.path.join(OUT, "main.tex"), "w", encoding="utf-8").write(main_tex())

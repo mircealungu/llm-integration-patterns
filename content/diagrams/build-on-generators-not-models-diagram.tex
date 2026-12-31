@@ -8,13 +8,13 @@
 \begin{document}
 \begin{tikzpicture}
 % Generator 1 (primary)
-\node[fixed, multi, minimum width=30mm, minimum height=11mm] (p1) at (3.6,0)
+\node[mini, multi, minimum width=30mm, minimum height=11mm] (p1) at (3.6,0)
   {prompt v1\\[-1pt]{\footnotesize + settings}};
 \node[minillm, multi, minimum width=22mm, minimum height=11mm, right=1.5mm of p1] (m1)
   {Model A\\[-1pt]{\footnotesize\mdseries primary}};
 
 % Generator 2 (backup)
-\node[fixed, multi, minimum width=30mm, minimum height=11mm] (p2) at (3.6,-2.4)
+\node[mini, multi, minimum width=30mm, minimum height=11mm] (p2) at (3.6,-2.4)
   {prompt v1 (or fork)\\[-1pt]{\footnotesize + settings}};
 \node[minillm, multi, minimum width=22mm, minimum height=11mm, right=1.5mm of p2] (m2)
   {Model B\\[-1pt]{\footnotesize\mdseries backup}};
