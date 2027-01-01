@@ -42,7 +42,7 @@ A multi-word expression is a group of words whose meaning is not the sum of its 
 
 ### Translation
 
-While reading, a learner gets an instant contextual translation from multiple parallel APIs. The winning result appears above the word, and any disagreement across providers is flagged. Opening the menu shows alternatives alongside an "Explain" option that escalates to an LLM to clarify how the word functions in that sentence, an extra, costlier step reserved for when the gloss alone is not convincing.
+While reading, a learner gets an instant contextual translation from multiple parallel language dictionary APIs. The winning result appears above the word, and any disagreement across providers is flagged. Opening the menu shows alternatives alongside an "Explain" option that escalates to an LLM to clarify how the word functions in that sentence, an extra, costlier step reserved for when the gloss alone is not convincing.
 
 ### Meanings and the Learner Model {#the-learner-model}
 
@@ -54,7 +54,7 @@ Exercises are built from the words a learner has looked up. Where possible, they
 
 ### Audio Lessons
 
-Zeeguu generates personalized audio lessons: an LLM writes short scripts (either one-word segments built around the words a learner is studying or dialogues on a chosen topic), and text-to-speech synthesizes the audio. Both steps are slow and costly, so lessons are precomputed for recently active learners. Once a learner chooses a topic (such as European history) or a situation (such as talking to an elderly neighbor on the stairway), Zeeguu generates a new lesson each day as long as the learner finished the previous one.
+Zeeguu generates personalized audio lessons: an LLM writes short scripts (either one-word segments built around the words a learner is studying or dialogues on a chosen topic), and text-to-speech synthesizes the audio. Both steps are slow and costly, so lessons are precomputed only for recently active learners. Once a learner chooses a topic (such as European history) or a situation (such as talking to an elderly neighbor on the stairway), Zeeguu generates a new lesson each day as long as the learner finished the previous one.
 
 ## Reach
 
