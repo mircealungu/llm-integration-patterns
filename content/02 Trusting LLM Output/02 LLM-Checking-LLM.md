@@ -4,7 +4,7 @@
 
 ## Context
 
-An LLM generates content that will be used or stored, and its output can be wrong in a specific way. A narrow question about the result (is a sentence grammatical? does a summary stay faithful to its source? does an example use a word in the intended sense?) can be answered on its own, without redoing the whole generation. No deterministic check can answer it, and there are too many outputs for a person to review each one.
+An LLM generates content that will be used or stored, and its output can be wrong. A narrow question about the result (is a sentence grammatical? does a summary stay faithful to its source? does an example use a word in the intended sense?) can be answered on its own, without redoing the whole generation. No deterministic check can answer it, and there are too many outputs for a person to review each one.
 
 ## Problem
 
@@ -25,9 +25,10 @@ For example, the Danish word *selv* can mean *even* (as in *selv børn kan det*,
 
 ## Forces
 
-- **A second LLM call is also fallible, and it is not free.** Another call can still return wrong verdicts, while adding tokens and latency to every item. *(pushes toward relying on a single call)*
+- **A second LLM call is also fallible, and it is not free.** Another call can still return wrong verdicts, while adding tokens and latency. *(pushes toward relying on a single call)*
 - **Some checks are too general for a deterministic test.** No rule can tell whether a word is used in the intended sense: that takes understanding the sentence. *(pushes toward a model checking the output)*
 - **Human review does not scale to every generated output.** Having a person inspect every generated item is too slow and expensive for an application that produces content continuously. *(pushes toward automated verification)*
+- **Human users are not expected to catch mistakes.** While users will see every output, they are not in a position to assess its correctness, nor they can be trusted to do so reliably. *(pushes toward automated verification)*
 
 ## Solution
 
@@ -41,7 +42,7 @@ This resolves the apparent paradox. A narrow question (*Is it grammatical?* or *
 ![[llm-checking-llm-diagram.svg]]
 *A second LLM call asks one narrow question about the output of the first. An output that passes is used; what happens to one that fails is a separate choice: drop it or regenerate it.*
 
-A failed check still needs a policy, which this pattern leaves open: drop the result, or regenerate it with *Reject and Reprompt*. Dropping is cheapest and fits where individual items are expendable. Regenerating with the reason the check gave, within a bounded number of attempts, is *Reject and Reprompt*, whose loop works with any checker, an LLM included.
+A failed check still needs a retry policy, which this pattern leaves open: drop the result, or regenerate it with *Reject and Reprompt*. Dropping is cheapest and fits where individual items are expendable. Regenerating with the reason the check gave, within a bounded number of attempts, is *Reject and Reprompt*, whose loop works with any checker, including an LLM.
 
 ## Solution in Zeeguu
 
@@ -61,7 +62,7 @@ Before a generated sentence is used in an exercise, a second LLM call asks one n
 
 ### Caveats
 
-- **It lowers the error rate rather than eliminating errors.** The checker is itself an LLM and returns its own false verdicts, so what passes is still best-effort.
+- **No guarantees.** LLM-checking-LLM lowers the error rate rather than eliminating errors. The checker is itself an LLM and returns its own false verdicts, so what passes is still best-effort.
 
 ## War Story: A Check Not Worth Its Cost
 
@@ -71,7 +72,7 @@ A check that works may still cost more than it saves. Zeeguu ran a second call o
 
 ## Known Uses
 
-- *Documented in the literature.* **[LLM-as-a-judge](https://arxiv.org/abs/2306.05685)** (Zheng et al., NeurIPS 2023) uses a separate strong LLM to score another model's open-ended outputs, now a standard evaluation technique.
+- **[LLM-as-a-judge](https://arxiv.org/abs/2306.05685)** (Zheng et al., NeurIPS 2023) uses a separate strong LLM to score another model's open-ended outputs, now a standard evaluation technique.
 - **[Self-Refine](https://arxiv.org/abs/2303.17651)** (Madaan et al., NeurIPS 2023) uses the same model with separate feedback and refinement prompts to critique and revise its own output, pairing this pattern's separate verification prompt with a refinement loop (*Reject and Reprompt*).
 - **[G-Eval](https://arxiv.org/abs/2303.16634)** (Liu et al., 2023), shipped in evaluation frameworks such as **[DeepEval](https://deepeval.com/docs/metrics-llm-evals)**, uses a separate chain-of-thought (step-by-step reasoning) judge call to grade generated output.
 
